@@ -8,6 +8,8 @@
 - 主题详情：预览图、描述、标签、版本历史、下载
 - 评论：登录用户可在主题详情页发表评论，评论作者、主题作者或管理员可删除评论；评论列表公开可读
 - 举报：登录用户可举报主题并填写原因与补充说明；管理员在 `/admin` 查看并处理（标记已处理 / 忽略 / 重新打开）
+- 用户封禁：管理员在 `/admin/users` 搜索用户并执行临时封禁（按小时 / 天设置时长）或永久封禁，可随时解除封禁；被封禁用户无法发表评论、举报或发布 / 管理主题
+- 社区规范：`/guidelines` 页面展示主题社区规范，页脚、举报表单与封禁提示均有入口
 - 登录页（`/login`）：支持「使用 GitHub 登录」与「使用 通行密钥 登录」两种方式
 - 通行密钥（WebAuthn / Passkey）：登录后在「我的主题」中添加 / 移除通行密钥，之后可在登录页用指纹、面容或 PIN 直接登录
 - GitHub 登录：上传 ZIP、发布新版本、下架 / 恢复 / 删除自己的主题
@@ -84,6 +86,9 @@ pnpm deploy
 | DELETE | `/api/themes/:slug` | 删除主题及其全部版本 |
 | GET | `/api/admin/reports?status=open` | 管理员查看举报列表（`status`: `open` / `resolved` / `dismissed` / `all`） |
 | PATCH | `/api/admin/reports/:id` | 管理员更新举报状态：`{"status":"resolved"｜"dismissed"｜"open"}` |
+| GET | `/api/admin/users?q=` | 管理员搜索用户及封禁状态 |
+| POST | `/api/admin/users/:id/ban` | 管理员封禁用户：`{"type":"temporary","hours":24,"reason":"..."}` 或 `{"type":"permanent","reason":"..."}` |
+| DELETE | `/api/admin/users/:id/ban` | 管理员解除封禁 |
 | POST | `/api/actions/publish` | GitHub Actions OIDC 自动发布（`Authorization: Bearer <JWT>`） |
 | POST | `/api/auth/passkey/options` | 获取通行密钥登录挑战（设置签名 cookie） |
 | POST | `/api/auth/passkey/verify` | 校验通行密钥断言并登录：`{"credential":..., "next":"/"}` |

@@ -1,4 +1,4 @@
-import { isAdmin, optionalUser, requireUser } from './auth';
+import { assertNotBanned, isAdmin, optionalUser, requireAdmin, requireUser } from './auth';
 import {
 	deleteComment,
 	getCommentOwner,
@@ -91,6 +91,7 @@ export async function listCommentsHandler({ request, env, params }: Ctx): Promis
 
 export async function createCommentHandler({ request, env, params }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
+	assertNotBanned(user);
 	const theme = await requirePublishedTheme(env.DB, params.slug);
 	const body = (await request.json().catch(() => null)) as { content?: unknown } | null;
 	const content = str(body?.content);
@@ -116,6 +117,7 @@ export async function deleteCommentHandler({ request, env, params }: Ctx): Promi
 
 export async function createReportHandler({ request, env, params }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
+	assertNotBanned(user);
 	const theme = await requirePublishedTheme(env.DB, params.slug);
 	const body = (await request.json().catch(() => null)) as { reason?: unknown; details?: unknown } | null;
 	const reason = str(body?.reason);
@@ -128,12 +130,6 @@ export async function createReportHandler({ request, env, params }: Ctx): Promis
 	if (existing) throw new HttpError(409, '你已举报过该主题，请等待管理员处理');
 	const id = await insertReport(env.DB, { themeId: theme.id, reporterId: user.id, reason, details });
 	return json({ ok: true, id }, 201);
-}
-
-async function requireAdmin(request: Request, env: Env) {
-	const user = await requireUser(request, env);
-	if (!isAdmin(env, user)) throw new HttpError(403, '需要管理员权限');
-	return user;
 }
 
 export async function adminListReportsHandler({ request, env, url }: Ctx): Promise<Response> {

@@ -1,6 +1,6 @@
 import { verifyActionsToken } from './actions-auth';
 import { MAX_ZIP_BYTES, screenshotMime } from './archive';
-import { isAdmin, requireUser, optionalUser } from './auth';
+import { activeBan, assertNotBanned, isAdmin, requireUser, optionalUser } from './auth';
 import {
 	deleteTheme,
 	getLatestVersion,
@@ -193,6 +193,7 @@ export async function meHandler({ request, env }: Ctx): Promise<Response> {
 		// The passkeys table is created by migration 0002; keep login usable before it is applied.
 		console.warn('me: passkey lookup failed (has 0002_passkeys.sql been applied?)', caught);
 	}
+	const ban = activeBan(user);
 	return json({
 		user: {
 			login: user.login,
@@ -200,12 +201,21 @@ export async function meHandler({ request, env }: Ctx): Promise<Response> {
 			avatar_url: user.avatar_url,
 			is_admin: isAdmin(env, user),
 			passkey_enabled: passkeyEnabled,
+			is_banned: ban !== null,
+			ban: ban
+				? {
+						type: ban.type,
+						expires_at: ban.expires_at,
+						reason: ban.reason,
+					}
+				: null,
 		},
 	});
 }
 
 export async function createThemeHandler(ctx: Ctx): Promise<Response> {
 	const user = await requireUser(ctx.request, ctx.env);
+	assertNotBanned(user);
 	const { zip, slug } = await readZip(ctx.request);
 	const result = await publishTheme(
 		ctx.env,
@@ -227,6 +237,7 @@ export async function actionsPublishHandler(ctx: Ctx): Promise<Response> {
 		name: null,
 		avatarUrl: `https://github.com/${claims.repository_owner}.png`,
 	});
+	assertNotBanned(user);
 	const { zip, slug } = await readZip(ctx.request);
 	const result = await publishTheme(
 		ctx.env,
@@ -245,6 +256,7 @@ export async function actionsPublishHandler(ctx: Ctx): Promise<Response> {
 
 export async function patchThemeHandler({ request, env, params }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
+	assertNotBanned(user);
 	const theme = await getThemeBySlug(env.DB, params.slug!);
 	if (!theme) throw new HttpError(404, '主题不存在');
 	if (theme.author_id !== user.id && !isAdmin(env, user)) throw new HttpError(403, '无权管理该主题');
@@ -258,6 +270,7 @@ export async function patchThemeHandler({ request, env, params }: Ctx): Promise<
 
 export async function deleteThemeHandler({ request, env, params }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
+	assertNotBanned(user);
 	const theme = await getThemeBySlug(env.DB, params.slug!);
 	if (!theme) throw new HttpError(404, '主题不存在');
 	if (theme.author_id !== user.id && !isAdmin(env, user)) throw new HttpError(403, '无权管理该主题');

@@ -1,3 +1,4 @@
+import { adminBanUserHandler, adminListUsersHandler, adminUnbanUserHandler } from './admin';
 import { handleAuthCallback, handleAuthStart, handleLogout } from './auth';
 import {
 	adminListReportsHandler,
@@ -58,6 +59,9 @@ const routes: Route[] = [
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/me/passkeys/:id' }), handler: passkeyDeleteHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/reports' }), handler: adminListReportsHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/admin/reports/:id' }), handler: adminUpdateReportHandler },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/users' }), handler: adminListUsersHandler },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/admin/users/:id/ban' }), handler: adminBanUserHandler },
+	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/admin/users/:id/ban' }), handler: adminUnbanUserHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes' }), handler: createThemeHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: patchThemeHandler },
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: deleteThemeHandler },

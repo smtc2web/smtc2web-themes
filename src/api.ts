@@ -72,12 +72,34 @@ export interface ReportInfo {
 	resolved_by: string | null;
 }
 
+export type BanType = 'temporary' | 'permanent';
+
+export interface BanInfo {
+	type: BanType;
+	expires_at: string | null;
+	reason: string;
+}
+
 export interface Me {
 	login: string;
 	name: string | null;
 	avatar_url: string | null;
 	is_admin: boolean;
 	passkey_enabled: boolean;
+	is_banned: boolean;
+	ban: BanInfo | null;
+}
+
+export interface AdminUser {
+	id: number;
+	login: string;
+	name: string | null;
+	avatar_url: string | null;
+	created_at: string;
+	theme_count: number;
+	is_admin: boolean;
+	is_banned: boolean;
+	ban: BanInfo | null;
 }
 
 export interface PasskeyInfo {
@@ -220,6 +242,20 @@ export const api = {
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({ status }),
 		});
+	},
+	listAdminUsers(q = ''): Promise<{ users: AdminUser[] }> {
+		const suffix = q ? `?q=${encodeURIComponent(q)}` : '';
+		return request(`/api/admin/users${suffix}`);
+	},
+	banUser(id: number, payload: { type: BanType; hours?: number; reason?: string }): Promise<{ user: AdminUser }> {
+		return request(`/api/admin/users/${id}/ban`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+	},
+	unbanUser(id: number): Promise<{ user: AdminUser }> {
+		return request(`/api/admin/users/${id}/ban`, { method: 'DELETE' });
 	},
 	logout(): Promise<{ ok: true }> {
 		return request('/api/auth/logout', { method: 'POST' });

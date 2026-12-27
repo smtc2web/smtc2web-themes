@@ -34,6 +34,16 @@ const router = createRouter({
 			name: 'admin',
 			component: () => import('@/views/AdminView.vue'),
 		},
+		{
+			path: '/admin/users',
+			name: 'admin-users',
+			component: () => import('@/views/AdminUsersView.vue'),
+		},
+		{
+			path: '/guidelines',
+			name: 'guidelines',
+			component: () => import('@/views/GuidelinesView.vue'),
+		},
 	],
 	scrollBehavior() {
 		return { top: 0 };

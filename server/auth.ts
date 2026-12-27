@@ -95,6 +95,44 @@ export function isAdmin(env: Env, user: UserRow): boolean {
 		.includes(user.login.toLowerCase());
 }
 
+export type BanType = 'temporary' | 'permanent';
+
+export interface ActiveBan {
+	type: BanType;
+	expires_at: string | null;
+	reason: string;
+}
+
+export function activeBan(user: UserRow, now = Date.now()): ActiveBan | null {
+	if (user.ban_type === 'permanent') {
+		return { type: 'permanent', expires_at: null, reason: user.ban_reason ?? '' };
+	}
+	if (user.ban_type !== 'temporary' || !user.ban_expires_at) return null;
+	const expires = Date.parse(
+		user.ban_expires_at.includes('T') ? user.ban_expires_at : `${user.ban_expires_at.replace(' ', 'T')}Z`,
+	);
+	if (!Number.isFinite(expires) || expires <= now) return null;
+	return { type: 'temporary', expires_at: user.ban_expires_at, reason: user.ban_reason ?? '' };
+}
+
+export function assertNotBanned(user: UserRow): void {
+	const ban = activeBan(user);
+	if (!ban) return;
+	if (ban.type === 'permanent') {
+		throw new HttpError(403, ban.reason ? `账号已被永久封禁：${ban.reason}` : '账号已被永久封禁');
+	}
+	throw new HttpError(
+		403,
+		ban.reason ? `账号已被临时封禁至 ${ban.expires_at}：${ban.reason}` : `账号已被临时封禁至 ${ban.expires_at}`,
+	);
+}
+
+export async function requireAdmin(request: Request, env: Env): Promise<UserRow> {
+	const user = await requireUser(request, env);
+	if (!isAdmin(env, user)) throw new HttpError(403, '需要管理员权限');
+	return user;
+}
+
 export function sessionCookie(value: string): string {
 	return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
 }

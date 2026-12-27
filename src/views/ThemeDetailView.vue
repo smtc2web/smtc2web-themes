@@ -28,7 +28,9 @@
 			<div class="actions">
 				<a class="btn btn-lg" :href="data.theme.download_url">{{ t('detail.downloadZip') }}</a>
 				<a v-if="gitUrl" class="btn btn-ghost" :href="gitUrl" target="_blank" rel="noopener">{{ t('detail.viewSource') }}</a>
-				<button class="btn btn-ghost" type="button" @click="openReport">{{ t('report.button') }}</button>
+				<button class="btn btn-ghost" type="button" :disabled="me?.is_banned" :title="me?.is_banned ? t('ban.bannedNotice') : ''" @click="openReport">
+					{{ t('report.button') }}
+				</button>
 			</div>
 		</header>
 
@@ -76,6 +78,9 @@
 					<button class="btn btn-ghost" type="button" :disabled="reportBusy" @click="closeReport">{{ t('report.cancel') }}</button>
 				</div>
 			</div>
+			<p class="report-guidelines">
+				<RouterLink to="/guidelines">{{ t('footer.guidelines') }}</RouterLink>
+			</p>
 		</section>
 
 		<div class="preview">
@@ -129,7 +134,7 @@
 				<span v-if="comments.length" class="comment-count">{{ comments.length }}</span>
 			</h2>
 			<p v-if="commentsError" class="error-banner">{{ commentsError }}</p>
-			<div v-if="me" class="comment-form">
+			<div v-if="me && !me.is_banned" class="comment-form">
 				<textarea v-model="commentText" rows="3" maxlength="2000" :placeholder="t('comments.placeholder')"></textarea>
 				<div class="comment-form-footer">
 					<span class="comment-limit">{{ commentText.length }} / 2000</span>
@@ -138,6 +143,10 @@
 					</button>
 				</div>
 			</div>
+			<p v-else-if="me?.is_banned" class="comment-login-hint comment-banned">
+				{{ t('ban.bannedNotice') }}
+				<RouterLink to="/guidelines">{{ t('ban.guidelinesLink') }}</RouterLink>
+			</p>
 			<p v-else class="comment-login-hint">
 				{{ t('comments.loginRequired') }}
 				<RouterLink :to="{ name: 'login', query: { next: route.fullPath } }">{{ t('comments.loginAction') }}</RouterLink>
@@ -547,6 +556,15 @@ onMounted(async () => {
 .report-actions {
 	display: flex;
 	gap: 10px;
+}
+
+.report-guidelines {
+	margin: 12px 0 0;
+	font-size: 12px;
+}
+
+.comment-banned {
+	color: var(--danger);
 }
 
 .comments-section {

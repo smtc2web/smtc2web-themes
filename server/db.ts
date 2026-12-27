@@ -5,6 +5,15 @@ export interface UserRow {
 	name: string | null;
 	avatar_url: string | null;
 	created_at: string;
+	ban_type: string | null;
+	ban_reason: string | null;
+	ban_expires_at: string | null;
+	banned_at: string | null;
+	banned_by: number | null;
+}
+
+export interface AdminUserRow extends UserRow {
+	theme_count: number;
 }
 
 export interface ThemeRow {
@@ -114,6 +123,68 @@ export async function upsertUser(
 
 export function getUserById(db: D1Database, id: number): Promise<UserRow | null> {
 	return db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+}
+
+const ADMIN_USER_SELECT = `
+	SELECT u.*, (SELECT COUNT(*) FROM themes t WHERE t.author_id = u.id) AS theme_count
+	FROM users u
+`;
+
+export async function listAdminUsers(db: D1Database, q: string, limit = 100): Promise<AdminUserRow[]> {
+	const order = 'ORDER BY (u.ban_type IS NOT NULL) DESC, u.created_at DESC, u.id DESC LIMIT ?';
+	if (q) {
+		const like = `%${q}%`;
+		const rows = await db
+			.prepare(
+				`${ADMIN_USER_SELECT}
+				 WHERE u.login LIKE ? OR COALESCE(u.name, '') LIKE ?
+				 ${order}`,
+			)
+			.bind(like, like, limit)
+			.all<AdminUserRow>();
+		return rows.results ?? [];
+	}
+	const rows = await db.prepare(`${ADMIN_USER_SELECT} ${order}`).bind(limit).all<AdminUserRow>();
+	return rows.results ?? [];
+}
+
+export function getAdminUserById(db: D1Database, id: number): Promise<AdminUserRow | null> {
+	return db.prepare(`${ADMIN_USER_SELECT} WHERE u.id = ?`).bind(id).first<AdminUserRow>();
+}
+
+export async function setUserBan(
+	db: D1Database,
+	userId: number,
+	ban: { type: 'temporary' | 'permanent'; reason: string; hours: number | null; bannedBy: number },
+): Promise<void> {
+	if (ban.type === 'temporary') {
+		const modifier = `+${ban.hours ?? 0} hours`;
+		await db
+			.prepare(
+				`UPDATE users SET ban_type = 'temporary', ban_reason = ?, ban_expires_at = datetime('now', ?),
+				 banned_at = datetime('now'), banned_by = ? WHERE id = ?`,
+			)
+			.bind(ban.reason, modifier, ban.bannedBy, userId)
+			.run();
+		return;
+	}
+	await db
+		.prepare(
+			`UPDATE users SET ban_type = 'permanent', ban_reason = ?, ban_expires_at = NULL,
+			 banned_at = datetime('now'), banned_by = ? WHERE id = ?`,
+		)
+		.bind(ban.reason, ban.bannedBy, userId)
+		.run();
+}
+
+export async function clearUserBan(db: D1Database, userId: number): Promise<void> {
+	await db
+		.prepare(
+			`UPDATE users SET ban_type = NULL, ban_reason = NULL, ban_expires_at = NULL,
+			 banned_at = NULL, banned_by = NULL WHERE id = ?`,
+		)
+		.bind(userId)
+		.run();
 }
 
 export function listPasskeysByUser(db: D1Database, userId: number): Promise<PasskeyRow[]> {

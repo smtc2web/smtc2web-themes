@@ -9,6 +9,7 @@
 		<RouterLink class="btn" to="/">{{ t('detail.backToCatalog') }}</RouterLink>
 	</div>
 	<template v-else>
+		<AdminTabs />
 		<header class="page-header">
 			<h1>{{ t('adminReports.title') }}</h1>
 			<div class="filters">
@@ -75,6 +76,7 @@ import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api, type ReportInfo, type ReportReason, type ReportStatus } from '@/api';
+import AdminTabs from '@/components/AdminTabs.vue';
 import { useAuth } from '@/composables/useAuth';
 
 type FilterStatus = ReportStatus | 'all';
@@ -162,7 +164,7 @@ onMounted(async () => {
 	justify-content: space-between;
 	gap: 16px;
 	flex-wrap: wrap;
-	margin: 32px 0 24px;
+	margin: 24px 0 24px;
 }
 
 .page-header h1 {
