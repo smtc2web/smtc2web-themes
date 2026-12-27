@@ -6,6 +6,8 @@
 
 - 公开目录：搜索、标签筛选、按更新/下载/名称排序
 - 主题详情：预览图、描述、标签、版本历史、下载
+- 登录页（`/login`）：支持「使用 GitHub 登录」与「使用 通行密钥 登录」两种方式
+- 通行密钥（WebAuthn / Passkey）：登录后在「我的主题」中添加 / 移除通行密钥，之后可在登录页用指纹、面容或 PIN 直接登录
 - GitHub 登录：上传 ZIP、发布新版本、下架 / 恢复 / 删除自己的主题
 - 自动发布：主题仓库接入 [`smtc2web/theme-upload`](https://github.com/smtc2web/theme-upload) 工作流后，推送 `v*` tag 即可自动发布（OIDC 认证，无需任何 secret）
 - 公开 JSON API：供 smtc2web v0.7.0 及第三方接入
@@ -45,6 +47,13 @@ pnpm cf-typegen   # 修改 wrangler.jsonc 绑定后重新生成类型
 - 生产：Homepage `https://themes.smtc2web.org`，Callback `https://themes.smtc2web.org/api/auth/github/callback`
 - 开发：Callback `http://localhost:5173/api/auth/github/callback`
 
+## 通行密钥（WebAuthn）
+
+- 通行密钥绑定到当前域名（RP ID 默认取请求的 hostname，来源默认取请求的 origin）。如需覆盖，可设置 `PASSKEY_RP_ID` / `PASSKEY_ORIGIN`（`wrangler.jsonc` 的 `vars` 或 `.dev.vars`）。
+- 仅支持 ES256（P-256）算法，覆盖 Windows Hello、Touch ID、Android、iCloud 钥匙串及安全密钥等常见认证器。
+- 部署前需应用迁移：`pnpm db:migrate:remote`（新增 `passkeys` 表）。
+- 首次登录仍需使用 GitHub；登录后在「我的主题」→「通行密钥」中添加，之后即可在 `/login` 使用通行密钥登录。
+
 然后配置生产环境（Client ID 写入 `wrangler.jsonc` 的 `vars`）：
 
 ```sh
@@ -68,3 +77,9 @@ pnpm deploy
 | PATCH | `/api/themes/:slug` | 修改状态：`{"status":"hidden"｜"published"}` |
 | DELETE | `/api/themes/:slug` | 删除主题及其全部版本 |
 | POST | `/api/actions/publish` | GitHub Actions OIDC 自动发布（`Authorization: Bearer <JWT>`） |
+| POST | `/api/auth/passkey/options` | 获取通行密钥登录挑战（设置签名 cookie） |
+| POST | `/api/auth/passkey/verify` | 校验通行密钥断言并登录：`{"credential":..., "next":"/"}` |
+| GET | `/api/me/passkeys` | 当前用户已注册的通行密钥 |
+| POST | `/api/me/passkeys/options` | 获取添加通行密钥的注册选项 |
+| POST | `/api/me/passkeys` | 校验并保存新通行密钥：`{"credential":..., "name":"我的电脑"}` |
+| DELETE | `/api/me/passkeys/:id` | 移除通行密钥 |

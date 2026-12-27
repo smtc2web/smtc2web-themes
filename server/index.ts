@@ -1,6 +1,14 @@
 import { handleAuthCallback, handleAuthStart, handleLogout } from './auth';
 import { error, HttpError } from './http';
 import {
+	passkeyDeleteHandler,
+	passkeyListHandler,
+	passkeyLoginOptionsHandler,
+	passkeyLoginVerifyHandler,
+	passkeyRegisterOptionsHandler,
+	passkeyRegisterVerifyHandler,
+} from './passkeys';
+import {
 	actionsPublishHandler,
 	createThemeHandler,
 	deleteThemeHandler,
@@ -32,12 +40,18 @@ const routes: Route[] = [
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/sitemap.xml' }), handler: sitemapHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me' }), handler: meHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me/themes' }), handler: myThemesHandler },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me/passkeys' }), handler: passkeyListHandler },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys/options' }), handler: passkeyRegisterOptionsHandler },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys' }), handler: passkeyRegisterVerifyHandler },
+	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/me/passkeys/:id' }), handler: passkeyDeleteHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes' }), handler: createThemeHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: patchThemeHandler },
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: deleteThemeHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/actions/publish' }), handler: actionsPublishHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/auth/github' }), handler: ({ request, env }) => handleAuthStart(request, env) },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/auth/github/callback' }), handler: ({ request, env }) => handleAuthCallback(request, env) },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/auth/passkey/options' }), handler: passkeyLoginOptionsHandler },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/auth/passkey/verify' }), handler: passkeyLoginVerifyHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/auth/logout' }), handler: () => handleLogout() },
 ];
 

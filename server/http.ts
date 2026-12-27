@@ -8,14 +8,13 @@ export class HttpError extends Error {
 }
 
 export function json(data: unknown, status = 200, headers?: HeadersInit): Response {
-	return new Response(JSON.stringify(data), {
-		status,
-		headers: { 'content-type': 'application/json; charset=utf-8', ...headers },
-	});
+	const result = new Headers({ 'content-type': 'application/json; charset=utf-8' });
+	if (headers) new Headers(headers).forEach((value, key) => result.append(key, value));
+	return new Response(JSON.stringify(data), { status, headers: result });
 }
 
-export function error(status: number, message: string): Response {
-	return json({ error: message }, status);
+export function error(status: number, message: string, headers?: HeadersInit): Response {
+	return json({ error: message }, status, headers);
 }
 
 export function publicJson(data: unknown, status = 200): Response {

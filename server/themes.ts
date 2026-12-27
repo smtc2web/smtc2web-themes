@@ -7,6 +7,7 @@ import {
 	getThemeBySlug,
 	getVersion,
 	listOwnerThemes,
+	listPasskeysByUser,
 	listPublishedThemeUrls,
 	listTags,
 	listThemes,
@@ -184,8 +185,15 @@ export async function myThemesHandler({ request, env }: Ctx): Promise<Response> 
 
 export async function meHandler({ request, env }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
+	const passkeys = await listPasskeysByUser(env.DB, user.id);
 	return json({
-		user: { login: user.login, name: user.name, avatar_url: user.avatar_url, is_admin: isAdmin(env, user) },
+		user: {
+			login: user.login,
+			name: user.name,
+			avatar_url: user.avatar_url,
+			is_admin: isAdmin(env, user),
+			passkey_enabled: passkeys.some((passkey) => passkey.last_used_at !== null),
+		},
 	});
 }
 

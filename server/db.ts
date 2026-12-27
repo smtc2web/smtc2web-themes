@@ -31,6 +31,19 @@ export interface ThemeListRow extends ThemeRow {
 	version_count: number;
 }
 
+export interface PasskeyRow {
+	id: number;
+	user_id: number;
+	credential_id: string;
+	public_key: string;
+	sign_count: number;
+	transports: string;
+	aaguid: string | null;
+	name: string | null;
+	created_at: string;
+	last_used_at: string | null;
+}
+
 export interface VersionRow {
 	id: number;
 	theme_id: number;
@@ -66,6 +79,55 @@ export async function upsertUser(
 
 export function getUserById(db: D1Database, id: number): Promise<UserRow | null> {
 	return db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+}
+
+export function listPasskeysByUser(db: D1Database, userId: number): Promise<PasskeyRow[]> {
+	return db
+		.prepare('SELECT * FROM passkeys WHERE user_id = ? ORDER BY created_at DESC, id DESC')
+		.bind(userId)
+		.all<PasskeyRow>()
+		.then((rows) => rows.results ?? []);
+}
+
+export function getPasskeyByCredentialId(db: D1Database, credentialId: string): Promise<PasskeyRow | null> {
+	return db.prepare('SELECT * FROM passkeys WHERE credential_id = ?').bind(credentialId).first<PasskeyRow>();
+}
+
+export function getPasskeyById(db: D1Database, userId: number, id: number): Promise<PasskeyRow | null> {
+	return db.prepare('SELECT * FROM passkeys WHERE id = ? AND user_id = ?').bind(id, userId).first<PasskeyRow>();
+}
+
+export async function insertPasskey(
+	db: D1Database,
+	passkey: { userId: number; credentialId: string; publicKey: string; signCount: number; transports: string[]; aaguid: string | null; name: string | null },
+): Promise<void> {
+	await db
+		.prepare(
+			`INSERT INTO passkeys (user_id, credential_id, public_key, sign_count, transports, aaguid, name)
+			 VALUES (?, ?, ?, ?, ?, ?, ?)`,
+		)
+		.bind(
+			passkey.userId,
+			passkey.credentialId,
+			passkey.publicKey,
+			passkey.signCount,
+			JSON.stringify(passkey.transports),
+			passkey.aaguid,
+			passkey.name,
+		)
+		.run();
+}
+
+export async function updatePasskeyUsage(db: D1Database, id: number, signCount: number): Promise<void> {
+	await db
+		.prepare("UPDATE passkeys SET sign_count = ?, last_used_at = datetime('now') WHERE id = ?")
+		.bind(signCount, id)
+		.run();
+}
+
+export async function deletePasskey(db: D1Database, userId: number, id: number): Promise<boolean> {
+	const result = await db.prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ?').bind(id, userId).run();
+	return (result.meta.changes ?? 0) > 0;
 }
 
 export function getThemeBySlug(db: D1Database, slug: string): Promise<ThemeListRow | null> {

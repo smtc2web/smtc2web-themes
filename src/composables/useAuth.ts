@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { api, type Me } from '@/api';
 
 const me = ref<Me | null>(null);
@@ -19,8 +20,15 @@ async function loadMe(): Promise<void> {
 	return pending;
 }
 
-function login(): void {
-	window.location.href = '/api/auth/github';
+async function refreshMe(): Promise<void> {
+	pending = null;
+	await loadMe();
+}
+
+function login(next = '/'): void {
+	const query = new URLSearchParams();
+	if (next && next !== '/') query.set('next', next);
+	window.location.href = `/api/auth/github${query.size ? `?${query}` : ''}`;
 }
 
 async function logout(): Promise<void> {
@@ -29,5 +37,14 @@ async function logout(): Promise<void> {
 }
 
 export function useAuth() {
-	return { me, loaded, loadMe, login, logout };
+	const router = useRouter();
+	return {
+		me,
+		loaded,
+		loadMe,
+		refreshMe,
+		login,
+		logout,
+		goLogin: (next?: string) => router.push({ name: 'login', query: next ? { next } : {} }),
+	};
 }

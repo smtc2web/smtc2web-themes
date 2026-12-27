@@ -50,6 +50,49 @@ export interface Me {
 	name: string | null;
 	avatar_url: string | null;
 	is_admin: boolean;
+	passkey_enabled: boolean;
+}
+
+export interface PasskeyInfo {
+	id: number;
+	name: string | null;
+	created_at: string;
+	last_used_at: string | null;
+	transports: string[];
+}
+
+export interface PublicKeyCredentialDescriptorJSON {
+	type: 'public-key';
+	id: string;
+	transports?: string[];
+}
+
+export interface PasskeyRegistrationOptionsJSON {
+	challenge: string;
+	rp: { name: string; id: string };
+	user: { id: string; name: string; displayName: string };
+	pubKeyCredParams: Array<{ type: 'public-key'; alg: number }>;
+	timeout?: number;
+	attestation?: AttestationConveyancePreference;
+	excludeCredentials?: PublicKeyCredentialDescriptorJSON[];
+	authenticatorSelection?: AuthenticatorSelectionCriteria;
+}
+
+export interface PasskeyAssertionOptionsJSON {
+	challenge: string;
+	rpId: string;
+	timeout?: number;
+	userVerification?: UserVerificationRequirement;
+	allowCredentials?: PublicKeyCredentialDescriptorJSON[];
+}
+
+export interface PasskeyCredentialJSON {
+	id: string;
+	rawId: string;
+	type: string;
+	response: Record<string, unknown>;
+	transports?: string[];
+	clientExtensionResults?: AuthenticationExtensionsClientOutputs;
 }
 
 export interface PublishResult {
@@ -123,5 +166,31 @@ export const api = {
 	},
 	logout(): Promise<{ ok: true }> {
 		return request('/api/auth/logout', { method: 'POST' });
+	},
+	passkeyLoginOptions(): Promise<PasskeyAssertionOptionsJSON> {
+		return request('/api/auth/passkey/options', { method: 'POST' });
+	},
+	passkeyLoginVerify(credential: PasskeyCredentialJSON, next: string): Promise<{ ok: true; next: string }> {
+		return request('/api/auth/passkey/verify', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ credential, next }),
+		});
+	},
+	listPasskeys(): Promise<{ passkeys: PasskeyInfo[] }> {
+		return request('/api/me/passkeys');
+	},
+	passkeyRegisterOptions(): Promise<PasskeyRegistrationOptionsJSON> {
+		return request('/api/me/passkeys/options', { method: 'POST' });
+	},
+	passkeyRegisterVerify(payload: { credential: PasskeyCredentialJSON; name?: string }): Promise<{ passkey: PasskeyInfo | null }> {
+		return request('/api/me/passkeys', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+	},
+	deletePasskey(id: number): Promise<{ ok: true }> {
+		return request(`/api/me/passkeys/${id}`, { method: 'DELETE' });
 	},
 };

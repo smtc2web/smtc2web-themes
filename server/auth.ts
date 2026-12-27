@@ -1,10 +1,12 @@
 import { b64urlDecode, b64urlEncode } from './bytes';
 import { getUserById, upsertUser, type UserRow } from './db';
-import { HttpError } from './http';
+import { HttpError, json } from './http';
 
 const SESSION_COOKIE = 's2w_session';
 const STATE_COOKIE = 's2w_oauth_state';
+const PASSKEY_CHALLENGE_COOKIE = 's2w_passkey_challenge';
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
+const PASSKEY_CHALLENGE_COOKIE_TTL_SECONDS = 600;
 
 export function readCookie(request: Request, name: string): string | null {
 	const header = request.headers.get('cookie');
@@ -21,15 +23,12 @@ async function hmacKey(secret: string): Promise<CryptoKey> {
 	return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-export async function createSessionToken(env: Env, userId: number): Promise<string> {
-	const payload = b64urlEncode(
-		new TextEncoder().encode(JSON.stringify({ uid: userId, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS })),
-	);
+async function signPayload(env: Env, payload: string): Promise<string> {
 	const signature = await crypto.subtle.sign('HMAC', await hmacKey(env.SESSION_SECRET), new TextEncoder().encode(payload));
 	return `${payload}.${b64urlEncode(new Uint8Array(signature))}`;
 }
 
-export async function verifySessionToken(env: Env, token: string): Promise<number | null> {
+async function verifySignedPayload(env: Env, token: string): Promise<Record<string, unknown> | null> {
 	const dot = token.lastIndexOf('.');
 	if (dot <= 0) return null;
 	const payload = token.slice(0, dot);
@@ -46,18 +45,33 @@ export async function verifySessionToken(env: Env, token: string): Promise<numbe
 	}
 	if (!valid) return null;
 	try {
-		const data = JSON.parse(new TextDecoder().decode(b64urlDecode(payload))) as { uid?: unknown; exp?: unknown };
-		if (typeof data.uid !== 'number' || typeof data.exp !== 'number') return null;
-		if (data.exp < Math.floor(Date.now() / 1000)) return null;
-		return data.uid;
+		const data = JSON.parse(new TextDecoder().decode(b64urlDecode(payload))) as unknown;
+		return data && typeof data === 'object' && !Array.isArray(data) ? (data as Record<string, unknown>) : null;
 	} catch {
 		return null;
 	}
 }
 
+export async function createSessionToken(env: Env, userId: number): Promise<string> {
+	return signPayload(
+		env,
+		b64urlEncode(
+			new TextEncoder().encode(JSON.stringify({ uid: userId, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS })),
+		),
+	);
+}
+
+export async function verifySessionToken(env: Env, token: string): Promise<number | null> {
+	const data = await verifySignedPayload(env, token);
+	if (!data) return null;
+	if (typeof data.uid !== 'number' || typeof data.exp !== 'number') return null;
+	if (data.exp < Math.floor(Date.now() / 1000)) return null;
+	return data.uid;
+}
+
 export async function requireUser(request: Request, env: Env): Promise<UserRow> {
 	const token = readCookie(request, SESSION_COOKIE);
-	if (!token) throw new HttpError(401, '请先使用 GitHub 登录');
+	if (!token) throw new HttpError(401, '请先登录');
 	const userId = await verifySessionToken(env, token);
 	if (userId === null) throw new HttpError(401, '登录状态已失效，请重新登录');
 	const user = await getUserById(env.DB, userId);
@@ -80,36 +94,70 @@ export function isAdmin(env: Env, user: UserRow): boolean {
 		.includes(user.login.toLowerCase());
 }
 
-function sessionCookie(value: string): string {
+export function sessionCookie(value: string): string {
 	return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL_SECONDS}`;
 }
 
-function stateCookie(value: string): string {
+export function clearCookie(name: string): string {
+	return `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+}
+
+export function stateCookie(value: string): string {
 	return `${STATE_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`;
 }
 
-function clearCookie(name: string): string {
-	return `${name}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
+export function passkeyChallengeCookie(value: string): string {
+	return `${PASSKEY_CHALLENGE_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${PASSKEY_CHALLENGE_COOKIE_TTL_SECONDS}`;
+}
+
+export { PASSKEY_CHALLENGE_COOKIE };
+
+export function redirect(location: string, cookies: string[] = []): Response {
+	const headers = new Headers({ location });
+	for (const cookie of cookies) headers.append('set-cookie', cookie);
+	return new Response(null, { status: 302, headers });
+}
+
+export function safeNext(value: unknown): string {
+	const raw = typeof value === 'string' ? value : '';
+	if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return '/';
+	return raw;
 }
 
 function callbackUrl(request: Request): string {
 	return new URL('/api/auth/github/callback', request.url).toString();
 }
 
-function redirect(location: string, cookies: string[] = []): Response {
-	const headers = new Headers({ location });
-	for (const cookie of cookies) headers.append('set-cookie', cookie);
-	return new Response(null, { status: 302, headers });
-}
-
-export function handleAuthStart(request: Request, env: Env): Response {
+export function handleAuthStart(request: Request, _env: Env): Response {
 	const state = crypto.randomUUID();
 	const url = new URL('https://github.com/login/oauth/authorize');
-	url.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
+	url.searchParams.set('client_id', _env.GITHUB_CLIENT_ID);
 	url.searchParams.set('redirect_uri', callbackUrl(request));
 	url.searchParams.set('scope', 'read:user');
 	url.searchParams.set('state', state);
-	return redirect(url.toString(), [stateCookie(state)]);
+	const next = new URL(request.url).searchParams.get('next');
+	const cookies = [stateCookie(state)];
+	if (next) cookies.push(nextCookie(next));
+	return redirect(url.toString(), cookies);
+}
+
+export function nextCookie(value: string): string {
+	return `${NEXT_COOKIE}=${encodeURIComponent(safeNext(value))}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`;
+}
+
+const NEXT_COOKIE = 's2w_login_next';
+
+export function readNextCookie(request: Request): string {
+	return safeNext(decodeURIComponentStrict(readCookie(request, NEXT_COOKIE)));
+}
+
+function decodeURIComponentStrict(value: string | null): string {
+	if (!value) return '';
+	try {
+		return decodeURIComponent(value);
+	} catch {
+		return '';
+	}
 }
 
 export async function handleAuthCallback(request: Request, env: Env): Promise<Response> {
@@ -117,17 +165,20 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 	const code = url.searchParams.get('code');
 	const state = url.searchParams.get('state');
 	const expectedState = readCookie(request, STATE_COOKIE);
+	const next = readNextCookie(request);
+	const errorBase = next && next !== '/' ? `/login?next=${encodeURIComponent(next)}` : '/login';
+	const cookies = [clearCookie(STATE_COOKIE), clearCookie(NEXT_COOKIE)];
 	if (!env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET) {
 		console.warn('auth: missing client credentials configuration');
-		return redirect('/?auth_error=config', [clearCookie(STATE_COOKIE)]);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=config`, cookies);
 	}
 	if (url.searchParams.get('error')) {
 		console.warn('auth: github returned error', url.searchParams.get('error'), url.searchParams.get('error_description'));
-		return redirect('/?auth_error=denied', [clearCookie(STATE_COOKIE)]);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=denied`, cookies);
 	}
 	if (!code || !state || !expectedState || state !== expectedState) {
 		console.warn('auth: state mismatch', { hasCode: Boolean(code), hasState: Boolean(state), hasCookie: Boolean(expectedState) });
-		return redirect('/?auth_error=state', [clearCookie(STATE_COOKIE)]);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=state`, cookies);
 	}
 
 	const tokenResponse = await fetch('https://github.com/login/oauth/access_token', {
@@ -143,7 +194,7 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 	const tokenBody = (await tokenResponse.json()) as { access_token?: string; error?: string; error_description?: string };
 	if (!tokenBody.access_token) {
 		console.warn('auth: token exchange failed', tokenBody.error, tokenBody.error_description);
-		return redirect('/?auth_error=token', [clearCookie(STATE_COOKIE)]);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=token`, cookies);
 	}
 
 	const userResponse = await fetch('https://api.github.com/user', {
@@ -155,7 +206,7 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 	});
 	if (!userResponse.ok) {
 		console.warn('auth: github user fetch failed', userResponse.status);
-		return redirect('/?auth_error=user', [clearCookie(STATE_COOKIE)]);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=user`, cookies);
 	}
 	const profile = (await userResponse.json()) as { id: number; login: string; name?: string | null; avatar_url?: string | null };
 	const user = await upsertUser(env.DB, {
@@ -167,11 +218,9 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 
 	const session = await createSessionToken(env, user.id);
 	console.log('auth: login ok', user.login);
-	return redirect('/', [sessionCookie(session), clearCookie(STATE_COOKIE)]);
+	return redirect(next, [sessionCookie(session), ...cookies]);
 }
 
 export function handleLogout(): Response {
-	return new Response(JSON.stringify({ ok: true }), {
-		headers: { 'content-type': 'application/json; charset=utf-8', 'set-cookie': clearCookie(SESSION_COOKIE) },
-	});
+	return json({ ok: true }, 200, { 'set-cookie': clearCookie(SESSION_COOKIE) });
 }

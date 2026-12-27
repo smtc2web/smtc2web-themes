@@ -2,7 +2,7 @@
 	<div v-if="!loaded" class="loading">{{ t('common.loading') }}</div>
 	<div v-else-if="!me" class="empty">
 		<p>{{ t('submit.loginRequired') }}</p>
-		<button class="btn" type="button" @click="login">{{ t('submit.loginAction') }}</button>
+		<button class="btn" type="button" @click="goLogin(route.fullPath)">{{ t('submit.loginAction') }}</button>
 	</div>
 	<template v-else>
 		<RouterLink to="/dashboard" class="back">{{ t('submit.backToDashboard') }}</RouterLink>
@@ -43,7 +43,7 @@ import { useAuth } from '@/composables/useAuth';
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { me, loaded, loadMe, login } = useAuth();
+const { me, loaded, loadMe, goLogin } = useAuth();
 
 const slug = typeof route.params.slug === 'string' ? route.params.slug : '';
 const file = ref<File | null>(null);
