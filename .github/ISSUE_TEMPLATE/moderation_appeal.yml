@@ -1,0 +1,71 @@
+name: 申诉 / 处理反馈
+description: 对主题下架、评论删除、举报处理或账号封禁等处理结果有异议时使用
+title: "[Appeal] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先阅读 [主题社区规范](https://themes.smtc2web.org/guidelines)。
+        申诉时请保持客观、完整地说明情况，**不要**在 issue 中填写密码、Cookie、访问令牌等敏感信息。
+
+  - type: dropdown
+    id: type
+    attributes:
+      label: 申诉类型
+      options:
+        - 主题被下架或删除
+        - 评论被删除
+        - 账号被临时封禁
+        - 账号被永久封禁
+        - 举报处理结果
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: username
+    attributes:
+      label: GitHub 用户名
+      placeholder: 例如 octocat
+    validations:
+      required: true
+
+  - type: input
+    id: target
+    attributes:
+      label: 相关主题链接或标识
+      description: 如果是主题相关申诉，请提供页面链接或主题 slug。
+      placeholder: https://themes.smtc2web.org/themes/example
+
+  - type: textarea
+    id: situation
+    attributes:
+      label: 处理情况说明
+      description: 请描述发生了什么处理、大概时间以及你看到的原因或提示。
+    validations:
+      required: true
+
+  - type: textarea
+    id: reason
+    attributes:
+      label: 申诉理由
+      description: 请说明你认为处理有误或应当减轻的原因。
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 补充材料
+      description: 可提供相关链接、截图或上下文说明（注意隐藏隐私信息）。
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认事项
+      options:
+        - label: 我已阅读主题社区规范，并确认以上信息真实、完整。
+          required: true
+        - label: 我理解处理结果将依据社区规范与实际情况重新评估。
+          required: true
