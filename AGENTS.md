@@ -7,7 +7,7 @@ Vue 3 SPA (`src/`) + Cloudflare Worker API (`server/index.ts`) for the smtc2web 
 - `pnpm dev` — Vite dev server; the Worker and local D1/R2 run in workerd alongside it.
 - `pnpm type-check` — `vue-tsc --build` over three TS projects (app / node / worker). A type error fails the build.
 - `pnpm test` — `node --test server/archive.test.ts server/webauthn.test.ts` (no test framework; relies on Node ≥22.18 TS type stripping). Test files cannot import extensionless server modules under Node ESM; `archive.test.ts` only imports `archive.ts`, and `webauthn.test.ts` is self-contained (independent CBOR/ES256 oracle checks against the spec).
-- `pnpm build` — runs `type-check` and `vite build` in parallel; `pnpm deploy` — build, then `wrangler deploy`.
+- `pnpm build` — runs `type-check` and `vite build` in parallel; `pnpm deploy` — build, then `pnpm run migrate:if-d1` (applies pending remote D1 migrations via `scripts/migrate-if-d1.mjs`), then `wrangler deploy`.
 - `pnpm db:migrate:local` / `pnpm db:migrate:remote` — apply `server/migrations` to D1. Run the local one once before `pnpm dev`.
 - `pnpm cf-typegen` — regenerate `worker-configuration.d.ts` after changing bindings/vars in `wrangler.jsonc`.
 

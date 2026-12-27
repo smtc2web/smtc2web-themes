@@ -36,7 +36,7 @@ SESSION_SECRET=任意随机字符串
 pnpm type-check   # 类型检查（app / node / worker 三个 TS 项目）
 pnpm test         # 主题包校验单测（node --test）
 pnpm build        # 类型检查 + 构建
-pnpm deploy       # 构建并部署到 Cloudflare Workers
+pnpm deploy       # 构建 + 自动执行未应用的 D1 迁移 + 部署到 Cloudflare Workers
 pnpm cf-typegen   # 修改 wrangler.jsonc 绑定后重新生成类型
 ```
 
@@ -51,7 +51,7 @@ pnpm cf-typegen   # 修改 wrangler.jsonc 绑定后重新生成类型
 
 - 通行密钥绑定到当前域名（RP ID 默认取请求的 hostname，来源默认取请求的 origin）。如需覆盖，可设置 `PASSKEY_RP_ID` / `PASSKEY_ORIGIN`（`wrangler.jsonc` 的 `vars` 或 `.dev.vars`）。
 - 仅支持 ES256（P-256）算法，覆盖 Windows Hello、Touch ID、Android、iCloud 钥匙串及安全密钥等常见认证器。
-- 部署前需应用迁移：`pnpm db:migrate:remote`（新增 `passkeys` 表）。
+- `pnpm deploy` 会自动执行未应用的 D1 迁移（`scripts/migrate-if-d1.mjs`）；也可以手动运行 `pnpm db:migrate:remote`。
 - 首次登录仍需使用 GitHub；登录后在「我的主题」→「通行密钥」中添加，之后即可在 `/login` 使用通行密钥登录。
 
 然后配置生产环境（Client ID 写入 `wrangler.jsonc` 的 `vars`）：
