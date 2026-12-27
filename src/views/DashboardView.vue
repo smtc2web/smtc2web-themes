@@ -79,19 +79,44 @@
 				</li>
 			</ul>
 		</section>
+
+		<section id="settings" class="settings-section">
+			<div class="settings-header">
+				<h2>{{ t('settings.title') }}</h2>
+				<p class="settings-desc">{{ t('settings.timezoneDescription') }}</p>
+			</div>
+			<div class="settings-field">
+				<label class="settings-label" for="user-timezone">{{ t('settings.timezoneLabel') }}</label>
+				<div class="settings-control">
+					<select id="user-timezone" v-model="selectedTimezone" class="select">
+						<option value="">{{ t('settings.followSystem', { timezone: systemTimezoneLabel }) }}</option>
+						<option v-for="zone in timezoneOptions" :key="zone.value" :value="zone.value">{{ zone.label }}</option>
+					</select>
+					<button class="btn" type="button" :disabled="timezoneSaving || !timezoneDirty" @click="saveTimezone">
+						{{ timezoneSaving ? t('settings.saving') : t('settings.save') }}
+					</button>
+				</div>
+				<p class="settings-preview">{{ t('settings.currentTime', { time: timezonePreview }) }}</p>
+				<p v-if="timezoneSaved" class="success-banner">{{ t('settings.saved') }}</p>
+				<p v-if="timezoneError" class="error-banner">{{ timezoneError }}</p>
+			</div>
+		</section>
 	</template>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api, ApiError, type PasskeyInfo, type ThemeSummary } from '@/api';
 import { useAuth } from '@/composables/useAuth';
+import { formatInTimeZone, loadSystemTimezone, useTimezone } from '@/composables/useTimezone';
 import { classifyPasskeyError, createPasskeyCredential, passkeySupported } from '@/passkey';
+import { browserTimeZone, timeZoneOptions } from '@/timezones';
 
 const { t } = useI18n();
 const { me, loaded, loadMe, refreshMe, goLogin } = useAuth();
+const { systemTimezone, formatDate } = useTimezone();
 
 const themes = ref<ThemeSummary[]>([]);
 const loading = ref(false);
@@ -103,10 +128,37 @@ const passkeys = ref<PasskeyInfo[]>([]);
 const passkeyBusy = ref(false);
 const passkeyError = ref('');
 
-function formatDate(value: string | null): string {
-	if (!value) return '';
-	const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString();
+const timezoneOptions = timeZoneOptions();
+const selectedTimezone = ref('');
+const timezoneSaving = ref(false);
+const timezoneError = ref('');
+const timezoneSaved = ref(false);
+
+const systemTimezoneLabel = computed(() => systemTimezone.value ?? t('settings.browserTimezone'));
+const timezoneDirty = computed(() => (selectedTimezone.value || null) !== (me.value?.timezone ?? null));
+const timezonePreview = computed(() => {
+	const timezone = selectedTimezone.value || systemTimezone.value || browserTimeZone();
+	return formatInTimeZone(new Date(), timezone, 'datetime');
+});
+
+watch(selectedTimezone, () => {
+	timezoneSaved.value = false;
+	timezoneError.value = '';
+});
+
+async function saveTimezone(): Promise<void> {
+	timezoneSaving.value = true;
+	timezoneError.value = '';
+	timezoneSaved.value = false;
+	try {
+		await api.updateMySettings({ timezone: selectedTimezone.value || null });
+		await refreshMe();
+		timezoneSaved.value = true;
+	} catch (error) {
+		timezoneError.value = error instanceof Error ? error.message : t('settings.saveFailed');
+	} finally {
+		timezoneSaving.value = false;
+	}
 }
 
 async function loadPasskeys(): Promise<void> {
@@ -212,8 +264,8 @@ async function removePermanently(theme: ThemeSummary): Promise<void> {
 onMounted(async () => {
 	await loadMe();
 	if (me.value) {
-		await loadThemes();
-		await loadPasskeys();
+		selectedTimezone.value = me.value.timezone ?? '';
+		await Promise.all([loadThemes(), loadPasskeys(), loadSystemTimezone()]);
 	}
 });
 </script>
@@ -296,12 +348,66 @@ onMounted(async () => {
 	gap: 8px;
 }
 
-.passkey-section {
-	margin: 32px 0 48px;
+.passkey-section,
+.settings-section {
+	margin: 32px 0;
 	padding: 20px;
 	border: 1px solid var(--border);
 	border-radius: 12px;
 	background: var(--bg-elevated);
+}
+
+.settings-section {
+	margin-bottom: 48px;
+}
+
+.settings-header h2 {
+	margin: 0 0 4px;
+	font-size: 18px;
+}
+
+.settings-desc {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+.settings-field {
+	margin-top: 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.settings-label {
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+.settings-control {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.settings-control select {
+	flex: 1;
+	min-width: 220px;
+	max-width: 420px;
+}
+
+.settings-preview {
+	margin: 0;
+	font-size: 12px;
+	color: var(--text-faint);
+}
+
+.settings-field .error-banner,
+.settings-field .success-banner {
+	margin: 0;
 }
 
 .passkey-header {

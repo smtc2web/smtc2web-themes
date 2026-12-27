@@ -20,6 +20,7 @@ import {
 } from './db';
 import { HttpError, json, publicJson, str } from './http';
 import { publishTheme, type PublishResult } from './publish';
+import { sanitizeTimeZone } from './timezone';
 
 export interface Ctx {
 	request: Request;
@@ -199,6 +200,7 @@ export async function meHandler({ request, env }: Ctx): Promise<Response> {
 			login: user.login,
 			name: user.name,
 			avatar_url: user.avatar_url,
+			timezone: sanitizeTimeZone(user.timezone),
 			is_admin: isAdmin(env, user),
 			passkey_enabled: passkeyEnabled,
 			is_banned: ban !== null,

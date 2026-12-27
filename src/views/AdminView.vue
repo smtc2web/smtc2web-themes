@@ -78,11 +78,13 @@ import { useI18n } from 'vue-i18n';
 import { api, type ReportInfo, type ReportReason, type ReportStatus } from '@/api';
 import AdminTabs from '@/components/AdminTabs.vue';
 import { useAuth } from '@/composables/useAuth';
+import { useTimezone } from '@/composables/useTimezone';
 
 type FilterStatus = ReportStatus | 'all';
 
 const { t } = useI18n();
 const { me, loaded, loadMe } = useAuth();
+const { formatDateTime: formatDate } = useTimezone();
 
 const filters: Array<{ value: FilterStatus; labelKey: string }> = [
 	{ value: 'open', labelKey: 'adminReports.filterOpen' },
@@ -96,12 +98,6 @@ const reports = ref<ReportInfo[]>([]);
 const loading = ref(false);
 const errorMsg = ref('');
 const busy = ref<number | null>(null);
-
-function formatDate(value: string | null): string {
-	if (!value) return '';
-	const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
 
 function statusLabel(value: string): string {
 	if (value === 'resolved') return t('adminReports.statusResolved');

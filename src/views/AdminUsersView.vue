@@ -35,6 +35,7 @@
 						<div class="user-meta">
 							<span>{{ t('adminUsers.themeCount', { count: user.theme_count }) }}</span>
 							<span>{{ t('adminUsers.joinedAt', { date: formatDate(user.created_at) }) }}</span>
+							<span v-if="user.timezone">{{ t('adminUsers.timezone', { timezone: user.timezone }) }}</span>
 						</div>
 						<div v-if="user.is_banned && user.ban" class="ban-info">
 							<span v-if="user.ban.type === 'temporary' && user.ban.expires_at">
@@ -121,9 +122,11 @@ import { useI18n } from 'vue-i18n';
 import { api, type AdminUser, type BanInfo, type BanType } from '@/api';
 import AdminTabs from '@/components/AdminTabs.vue';
 import { useAuth } from '@/composables/useAuth';
+import { useTimezone } from '@/composables/useTimezone';
 
 const { t } = useI18n();
 const { me, loaded, loadMe } = useAuth();
+const { formatDateTime: formatDate } = useTimezone();
 
 const query = ref('');
 const appliedQuery = ref('');
@@ -139,12 +142,6 @@ const durationUnit = ref<'hours' | 'days'>('days');
 const banReason = ref('');
 const banSubmitting = ref(false);
 const banError = ref('');
-
-function formatDate(value: string | null): string {
-	if (!value) return '';
-	const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
 
 function banLabel(ban: BanInfo): string {
 	return ban.type === 'permanent' ? t('ban.permanent') : t('ban.temporary');

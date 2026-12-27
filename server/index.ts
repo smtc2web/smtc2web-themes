@@ -18,6 +18,12 @@ import {
 	passkeyRegisterVerifyHandler,
 } from './passkeys';
 import {
+	adminGetSettingsHandler,
+	adminUpdateSettingsHandler,
+	publicSettingsHandler,
+	updateMySettingsHandler,
+} from './settings';
+import {
 	actionsPublishHandler,
 	createThemeHandler,
 	deleteThemeHandler,
@@ -51,12 +57,16 @@ const routes: Route[] = [
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes/:slug/reports' }), handler: createReportHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/tags' }), handler: listTagsHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/sitemap.xml' }), handler: sitemapHandler, public: true },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/settings' }), handler: publicSettingsHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me' }), handler: meHandler },
+	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/me/settings' }), handler: updateMySettingsHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me/themes' }), handler: myThemesHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me/passkeys' }), handler: passkeyListHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys/options' }), handler: passkeyRegisterOptionsHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys' }), handler: passkeyRegisterVerifyHandler },
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/me/passkeys/:id' }), handler: passkeyDeleteHandler },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/settings' }), handler: adminGetSettingsHandler },
+	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/admin/settings' }), handler: adminUpdateSettingsHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/reports' }), handler: adminListReportsHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/admin/reports/:id' }), handler: adminUpdateReportHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/users' }), handler: adminListUsersHandler },

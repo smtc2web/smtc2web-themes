@@ -2,6 +2,7 @@
 	<nav class="admin-tabs">
 		<RouterLink to="/admin">{{ t('adminReports.title') }}</RouterLink>
 		<RouterLink to="/admin/users">{{ t('adminUsers.title') }}</RouterLink>
+		<RouterLink to="/admin/settings">{{ t('adminSettings.title') }}</RouterLink>
 	</nav>
 </template>
 

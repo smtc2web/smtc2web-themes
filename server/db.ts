@@ -4,6 +4,7 @@ export interface UserRow {
 	login: string;
 	name: string | null;
 	avatar_url: string | null;
+	timezone: string | null;
 	created_at: string;
 	ban_type: string | null;
 	ban_reason: string | null;
@@ -123,6 +124,29 @@ export async function upsertUser(
 
 export function getUserById(db: D1Database, id: number): Promise<UserRow | null> {
 	return db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
+}
+
+export async function setUserTimezone(db: D1Database, userId: number, timezone: string | null): Promise<void> {
+	await db.prepare('UPDATE users SET timezone = ? WHERE id = ?').bind(timezone, userId).run();
+}
+
+export async function getSiteSetting(db: D1Database, key: string): Promise<string | null> {
+	const row = await db.prepare('SELECT value FROM site_settings WHERE key = ?').bind(key).first<{ value: string }>();
+	return row?.value ?? null;
+}
+
+export async function setSiteSetting(db: D1Database, key: string, value: string | null): Promise<void> {
+	if (value === null) {
+		await db.prepare('DELETE FROM site_settings WHERE key = ?').bind(key).run();
+		return;
+	}
+	await db
+		.prepare(
+			`INSERT INTO site_settings (key, value) VALUES (?, ?)
+			 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = datetime('now')`,
+		)
+		.bind(key, value)
+		.run();
 }
 
 const ADMIN_USER_SELECT = `

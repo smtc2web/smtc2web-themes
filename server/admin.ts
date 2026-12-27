@@ -2,6 +2,7 @@ import { activeBan, isAdmin, requireAdmin } from './auth';
 import { clearUserBan, getAdminUserById, getUserById, listAdminUsers, setUserBan, type AdminUserRow } from './db';
 import { HttpError, json, str } from './http';
 import type { Ctx } from './themes';
+import { sanitizeTimeZone } from './timezone';
 
 const MAX_BAN_REASON_LENGTH = 300;
 const MAX_BAN_HOURS = 87600;
@@ -19,6 +20,7 @@ function serializeAdminUser(row: AdminUserRow, env: Env) {
 		login: row.login,
 		name: row.name,
 		avatar_url: row.avatar_url,
+		timezone: sanitizeTimeZone(row.timezone),
 		created_at: row.created_at,
 		theme_count: row.theme_count,
 		is_admin: isAdmin(env, row),

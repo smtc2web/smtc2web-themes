@@ -84,6 +84,7 @@ export interface Me {
 	login: string;
 	name: string | null;
 	avatar_url: string | null;
+	timezone: string | null;
 	is_admin: boolean;
 	passkey_enabled: boolean;
 	is_banned: boolean;
@@ -95,11 +96,20 @@ export interface AdminUser {
 	login: string;
 	name: string | null;
 	avatar_url: string | null;
+	timezone: string | null;
 	created_at: string;
 	theme_count: number;
 	is_admin: boolean;
 	is_banned: boolean;
 	ban: BanInfo | null;
+}
+
+export interface UserSettings {
+	timezone: string | null;
+}
+
+export interface SystemSettings {
+	default_timezone: string | null;
 }
 
 export interface PasskeyInfo {
@@ -196,6 +206,26 @@ export const api = {
 	},
 	myThemes(): Promise<{ themes: ThemeSummary[] }> {
 		return request('/api/me/themes');
+	},
+	getSettings(): Promise<{ settings: SystemSettings }> {
+		return request('/api/settings');
+	},
+	updateMySettings(payload: UserSettings): Promise<{ settings: UserSettings }> {
+		return request('/api/me/settings', {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
+	},
+	getAdminSettings(): Promise<{ settings: SystemSettings }> {
+		return request('/api/admin/settings');
+	},
+	updateAdminSettings(payload: SystemSettings): Promise<{ settings: SystemSettings }> {
+		return request('/api/admin/settings', {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify(payload),
+		});
 	},
 	publishTheme(file: File, slug?: string): Promise<PublishResult> {
 		const form = new FormData();

@@ -184,11 +184,13 @@ import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { api, ApiError, type ReportReason, type ThemeComment, type ThemeDetail } from '@/api';
 import { useAuth } from '@/composables/useAuth';
+import { useTimezone } from '@/composables/useTimezone';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const { me, loadMe, goLogin } = useAuth();
+const { formatDateTime } = useTimezone();
 
 const data = ref<ThemeDetail | null>(null);
 const loading = ref(true);
@@ -216,7 +218,7 @@ const canManage = computed(() => me.value?.is_admin === true);
 const gitUrl = computed(() => data.value?.theme.source_repo ? `https://github.com/${data.value.theme.source_repo}` : data.value?.theme.repo_url);
 
 function formatDate(value: string): string {
-	return value.replace('T', ' ').replace('Z', '').slice(0, 16);
+	return formatDateTime(value);
 }
 
 function formatSize(bytes: number): string {

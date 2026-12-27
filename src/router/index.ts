@@ -40,6 +40,11 @@ const router = createRouter({
 			component: () => import('@/views/AdminUsersView.vue'),
 		},
 		{
+			path: '/admin/settings',
+			name: 'admin-settings',
+			component: () => import('@/views/AdminSettingsView.vue'),
+		},
+		{
 			path: '/guidelines',
 			name: 'guidelines',
 			component: () => import('@/views/GuidelinesView.vue'),

@@ -22,28 +22,28 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, RouterView } from 'vue-router';
 import SiteHeader from '@/components/SiteHeader.vue';
 import { useAuth } from '@/composables/useAuth';
 import { useLocale } from '@/composables/useLocale';
+import { loadSystemTimezone, useTimezone } from '@/composables/useTimezone';
 
 const { t } = useI18n();
 const { me } = useAuth();
+const { formatDateTime } = useTimezone();
 useLocale();
 
-function formatDate(value: string): string {
-	if (!value) return '';
-	const date = new Date(value.includes('T') ? value : `${value.replace(' ', 'T')}Z`);
-	return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
-}
+onMounted(() => {
+	void loadSystemTimezone();
+});
 
 const banMessage = computed(() => {
 	const ban = me.value?.ban;
 	if (!ban) return '';
 	if (ban.type === 'permanent') return t('ban.bannerPermanent');
-	return t('ban.bannerTemporary', { date: formatDate(ban.expires_at ?? '') });
+	return t('ban.bannerTemporary', { date: formatDateTime(ban.expires_at ?? '') });
 });
 </script>
 
