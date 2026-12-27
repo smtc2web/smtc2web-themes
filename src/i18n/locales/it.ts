@@ -17,6 +17,7 @@ export default {
 		passkeys: 'Passkey',
 		logout: 'Esci',
 		admin: 'Admin',
+		adminPanel: 'Pannello di amministrazione',
 	},
 	login: {
 		title: 'Accedi a smtc2web Store Temi',

@@ -17,6 +17,7 @@ export default {
 		passkeys: 'Ключи доступа',
 		logout: 'Выйти',
 		admin: 'Администратор',
+		adminPanel: 'Панель администратора',
 	},
 	login: {
 		title: 'Вход в smtc2web Магазин тем',

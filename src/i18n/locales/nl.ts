@@ -17,6 +17,7 @@ export default {
 		passkeys: 'Passkeys',
 		logout: 'Uitloggen',
 		admin: 'Beheerder',
+		adminPanel: 'Beheerpaneel',
 	},
 	login: {
 		title: 'Inloggen op smtc2web Themawinkel',

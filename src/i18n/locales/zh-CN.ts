@@ -17,6 +17,7 @@ export default {
 		passkeys: '通行密钥',
 		logout: '退出',
 		admin: '管理员',
+		adminPanel: '管理后台',
 	},
 	login: {
 		title: '登录 smtc2web 主题商店',

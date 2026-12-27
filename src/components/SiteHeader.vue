@@ -9,7 +9,7 @@
 				<RouterLink to="/">{{ t('header.allThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/dashboard">{{ t('header.myThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/submit">{{ t('header.publishTheme') }}</RouterLink>
-				<RouterLink v-if="me?.is_admin" to="/admin">{{ t('adminReports.title') }}</RouterLink>
+				<RouterLink v-if="me?.is_admin" to="/admin">{{ t('header.adminPanel') }}</RouterLink>
 			</nav>
 			<div class="user">
 				<LocaleSwitcher />

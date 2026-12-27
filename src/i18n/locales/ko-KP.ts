@@ -17,6 +17,7 @@ export default {
 		passkeys: '통행키',
 		logout: '접속 해제',
 		admin: '관리자',
+		adminPanel: '관리자 페이지',
 	},
 	login: {
 		title: 'smtc2web 테마상점 접속',

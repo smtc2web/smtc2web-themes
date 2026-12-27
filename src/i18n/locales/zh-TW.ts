@@ -17,6 +17,7 @@ export default {
 		passkeys: '通行密鑰',
 		logout: '登出',
 		admin: '管理員',
+		adminPanel: '管理後台',
 	},
 	login: {
 		title: '登入 smtc2web 主題商店',

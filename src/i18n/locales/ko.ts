@@ -17,6 +17,7 @@ export default {
 		passkeys: '패스키',
 		logout: '로그아웃',
 		admin: '관리자',
+		adminPanel: '관리자 페이지',
 	},
 	login: {
 		title: 'smtc2web 테마 스토어 로그인',

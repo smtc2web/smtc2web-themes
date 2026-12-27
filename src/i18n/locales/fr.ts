@@ -17,6 +17,7 @@ export default {
 		passkeys: 'Clés d\'accès',
 		logout: 'Se déconnecter',
 		admin: 'Admin',
+		adminPanel: 'Espace admin',
 	},
 	login: {
 		title: 'Se connecter à smtc2web Boutique de thèmes',

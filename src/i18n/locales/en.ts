@@ -17,6 +17,7 @@ export default {
 		passkeys: 'Passkeys',
 		logout: 'Sign out',
 		admin: 'Admin',
+		adminPanel: 'Admin Panel',
 	},
 	login: {
 		title: 'Sign in to smtc2web Theme Store',
