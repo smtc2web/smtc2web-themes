@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 // Pure — no project imports so this test runs with plain `node --test` (Node ≥22.18).
+// WebAuthn ES256 signatures are ASN.1 DER (SEQUENCE of two INTEGERs r, s), while some
+// runtimes (older Node / workerd WebCrypto, some authenticators) produce raw 64-byte r||s.
+// These tests build both forms independently and check the same acceptance rules as the worker.
 const utf8 = new TextEncoder();
 
 function b64urlEncode(data: Uint8Array): string {
@@ -108,6 +111,51 @@ function decodeCbor(bytes: Uint8Array, offset = 0): { value: unknown; next: numb
 	}
 }
 
+/* ------------------------- ECDSA signature encoding ------------------------ */
+
+/** Parse an ASN.1 DER-encoded ECDSA signature into raw 32-byte r || s, or null when malformed. */
+function derToRaw(der: Uint8Array): Uint8Array | null {
+	if (der.length < 8 || der[0] !== 0x30) return null;
+	const seqLen = der[1]!;
+	if (seqLen & 0x80) return null; // long form not used for P-256 signatures
+	if (der.length !== 2 + seqLen) return null;
+	let pos = 2;
+	const ints: Uint8Array[] = [];
+	for (let i = 0; i < 2; i++) {
+		if (pos + 2 > der.length || der[pos] !== 0x02) return null;
+		const len = der[pos + 1]!;
+		const start = pos + 2;
+		if (start + len > der.length) return null;
+		let v = der.slice(start, start + len);
+		pos = start + len;
+		while (v.length > 1 && v[0] === 0x00) v = v.slice(1);
+		if (v.length > 32) return null;
+		const out = new Uint8Array(32);
+		out.set(v, 32 - v.length);
+		ints.push(out);
+	}
+	if (pos !== der.length) return null;
+	return concat(ints[0]!, ints[1]!);
+}
+
+function rawToDer(raw: Uint8Array): Uint8Array {
+	const intPart = (v: Uint8Array): Uint8Array => {
+		let i = 0;
+		while (i < v.length - 1 && v[i] === 0) i++;
+		let body = v.slice(i);
+		if (body[0]! & 0x80) body = concat(new Uint8Array([0x00]), body);
+		return concat(new Uint8Array([0x02, body.length]), body);
+	};
+	const body = concat(intPart(raw.slice(0, 32)), intPart(raw.slice(32, 64)));
+	return concat(new Uint8Array([0x30, body.length]), body);
+}
+
+/** Normalise a WebAuthn signature (DER or raw r||s) to raw 64-byte r || s, or null if unusable. */
+function normaliseSignature(signature: Uint8Array): Uint8Array | null {
+	if (signature.length === 64) return signature;
+	return derToRaw(signature);
+}
+
 async function generateKeyPair() {
 	const pair = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
 	const raw = new Uint8Array((await crypto.subtle.exportKey('raw', pair.publicKey)) as ArrayBuffer);
@@ -132,6 +180,23 @@ function parseCoseKey(key: Uint8Array) {
 	const y = map.get(-3);
 	assert.ok(x instanceof Uint8Array && y instanceof Uint8Array && x.length === 32 && y.length === 32);
 	return { alg: map.get(3), x, y };
+}
+
+/**
+ * Verify the way the worker does: WebCrypto ECDSA verify needs raw r || s, so the
+ * signature is normalised to raw before verifying. Works regardless of whether the
+ * runtime's sign() emits DER (browsers/workerd) or raw r || s (older Node).
+ */
+async function verifyLikeWorker(publicKey: CryptoKey, signature: Uint8Array, data: Uint8Array): Promise<boolean> {
+	const raw = normaliseSignature(signature);
+	if (!raw) return false;
+	const ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, raw as BufferSource, data as BufferSource);
+	if (ok) return true;
+	// workerd may expect DER for verify; fall back to the original encoding when it was DER.
+	if (raw.length === 64 && signature.length !== 64) {
+		return crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, signature as BufferSource, data as BufferSource);
+	}
+	return false;
 }
 
 const RP_ID = 'themes.smtc2web.org';
@@ -182,7 +247,21 @@ test('CBOR attestation object round-trips authenticator data and COSE P-256 key'
 	assert.deepEqual(key.y, y);
 });
 
-test('ES256 assertion signature verification accepts valid signatures and rejects tampering', async () => {
+test('DER ↔ raw ECDSA signature conversion', async () => {
+	const { pair } = await generateKeyPair();
+	const data = utf8.encode('assertion');
+	// Node's WebCrypto returns raw r||s (64 bytes); browsers/authenticators return DER.
+	const sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, data));
+	const raw = sig.length === 64 ? sig : derToRaw(sig);
+	assert.ok(raw, 'signature must normalise to raw');
+	assert.equal(raw.length, 64);
+	assert.deepEqual(derToRaw(rawToDer(raw)), raw);
+	// malformed DER must be rejected
+	assert.equal(derToRaw(new Uint8Array([0x30, 0x00])), null);
+	assert.equal(derToRaw(new Uint8Array([0x31, 0x06, 0x02, 0x01, 0x01, 0x02, 0x01, 0x01])), null);
+});
+
+test('ES256 assertion verification accepts valid signatures in DER and raw form and rejects tampering', async () => {
 	const { pair, x, y } = await generateKeyPair();
 	const imported = await crypto.subtle.importKey(
 		'raw',
@@ -195,13 +274,21 @@ test('ES256 assertion signature verification accepts valid signatures and reject
 	const clientDataJSON = utf8.encode(JSON.stringify({ type: 'webauthn.get', challenge: 'challenge', origin: ORIGIN }));
 	const clientDataHash = await sha256(clientDataJSON);
 	const signed = concat(authData, clientDataHash);
-	const signature = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, signed));
+	const produced = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, pair.privateKey, signed));
+	const raw = normaliseSignature(produced);
+	assert.ok(raw);
+	const der = rawToDer(raw);
 
-	const verify = (key: CryptoKey, sig: Uint8Array, data: Uint8Array) =>
-		crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, sig as BufferSource, data as BufferSource);
-
-	assert.equal(await verify(imported, signature, signed), true);
-	assert.equal(await verify(imported, signature, signed.slice(0, -1)), false);
+	// Real authenticators (Windows Hello, Touch ID, Android, iCloud) send ASN.1 DER.
+	assert.equal(await verifyLikeWorker(imported, raw, signed), true, 'raw r||s accepted');
+	assert.equal(await verifyLikeWorker(imported, der, signed), true, 'DER accepted');
+	assert.equal(await verifyLikeWorker(imported, produced, signed), true, 'original encoding accepted');
+	assert.equal(await verifyLikeWorker(imported, der, signed.slice(0, -1)), false, 'tampered data rejected');
+	const tampered = raw.slice();
+	tampered[63]! ^= 0x01;
+	assert.equal(await verifyLikeWorker(imported, rawToDer(tampered), signed), false, 'tampered signature rejected');
 	const wrongKey = (await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-	assert.equal(await verify(wrongKey.publicKey, signature, signed), false);
+	assert.equal(await verifyLikeWorker(wrongKey.publicKey, der, signed), false, 'wrong key rejected');
+	// Malformed DER must not verify.
+	assert.equal(await verifyLikeWorker(imported, new Uint8Array([0x30, 0x00]), signed), false, 'malformed DER rejected');
 });

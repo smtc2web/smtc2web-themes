@@ -175,15 +175,75 @@ export async function importEs256PublicKey(publicKey: string): Promise<CryptoKey
 	);
 }
 
-/** Verify an ASN.1 DER-encoded ECDSA signature over SHA-256. */
+/**
+ * Parse an ASN.1 DER-encoded ECDSA signature (SEQUENCE of INTEGER r, INTEGER s) into
+ * raw 32-byte r || s. Returns null when the input is not a valid P-256 DER signature.
+ */
+export function derToRawSignature(der: Uint8Array): Uint8Array | null {
+	if (der.length < 8 || der[0] !== 0x30) return null;
+	const seqLen = der[1]!;
+	if (seqLen & 0x80) return null; // long-form lengths are never valid for P-256
+	if (der.length !== 2 + seqLen) return null;
+	let pos = 2;
+	const ints: Uint8Array[] = [];
+	for (let i = 0; i < 2; i++) {
+		if (pos + 2 > der.length || der[pos] !== 0x02) return null;
+		const len = der[pos + 1]!;
+		if (len === 0 || len > 33) return null;
+		const start = pos + 2;
+		if (start + len > der.length) return null;
+		let value = der.slice(start, start + len);
+		pos = start + len;
+		// Must be minimal: at most one leading 0x00, and only to clear the sign bit.
+		if (value.length > 1 && value[0] === 0 && (value[1]! & 0x80) === 0) return null;
+		if (value[0]! & 0x80) return null;
+		while (value.length > 1 && value[0] === 0) value = value.slice(1);
+		if (value.length > 32) return null;
+		const out = new Uint8Array(32);
+		out.set(value, 32 - value.length);
+		ints.push(out);
+	}
+	if (pos !== der.length) return null;
+	return concatBytes(ints[0]!, ints[1]!);
+}
+
+function concatBytes(...parts: Uint8Array[]): Uint8Array {
+	const out = new Uint8Array(parts.reduce((sum, part) => sum + part.length, 0));
+	let offset = 0;
+	for (const part of parts) {
+		out.set(part, offset);
+		offset += part.length;
+	}
+	return out;
+}
+
+/**
+ * WebAuthn ES256 signatures are ASN.1 DER (r, s); some runtimes/authenticators emit raw
+ * 64-byte r || s. Normalise both to raw r || s, which is what WebCrypto verifies.
+ */
+export function normaliseEs256Signature(signature: Uint8Array): Uint8Array | null {
+	if (signature.length === 64) return signature;
+	return derToRawSignature(signature);
+}
+
+/** Verify an ES256 (P-256 / SHA-256) signature, accepting DER or raw r || s encoding. */
 export async function verifyEs256Signature(publicKey: CryptoKey, signature: Uint8Array, data: Uint8Array): Promise<boolean> {
+	const raw = normaliseEs256Signature(signature);
+	if (!raw) return false;
 	try {
-		return await crypto.subtle.verify(
+		const result = await crypto.subtle.verify(
 			{ name: 'ECDSA', hash: 'SHA-256' },
 			publicKey,
-			toArrayBuffer(signature),
+			toArrayBuffer(raw),
 			toArrayBuffer(data),
 		);
+		if (result) return true;
+		// Some runtimes (workerd) expect DER for ECDSA verify; if the normalised raw form was
+		// rejected, also try the original DER encoding before giving up.
+		if (signature.length !== 64) {
+			return await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, publicKey, toArrayBuffer(signature), toArrayBuffer(data));
+		}
+		return false;
 	} catch {
 		return false;
 	}
