@@ -185,14 +185,21 @@ export async function myThemesHandler({ request, env }: Ctx): Promise<Response> 
 
 export async function meHandler({ request, env }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
-	const passkeys = await listPasskeysByUser(env.DB, user.id);
+	let passkeyEnabled = false;
+	try {
+		const passkeys = await listPasskeysByUser(env.DB, user.id);
+		passkeyEnabled = passkeys.some((passkey) => passkey.last_used_at !== null);
+	} catch (caught) {
+		// The passkeys table is created by migration 0002; keep login usable before it is applied.
+		console.warn('me: passkey lookup failed (has 0002_passkeys.sql been applied?)', caught);
+	}
 	return json({
 		user: {
 			login: user.login,
 			name: user.name,
 			avatar_url: user.avatar_url,
 			is_admin: isAdmin(env, user),
-			passkey_enabled: passkeys.some((passkey) => passkey.last_used_at !== null),
+			passkey_enabled: passkeyEnabled,
 		},
 	});
 }

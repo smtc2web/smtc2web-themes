@@ -60,6 +60,20 @@ const RP_NAME = 'smtc2web 主题商店';
 const MAX_PASSKEY_NAME = 64;
 const CHALLENGE_TTL_SECONDS = 600;
 
+/** Returns true when the `passkeys` table does not exist yet (migration 0002 not applied). */
+function isMissingTableError(caught: unknown): boolean {
+	const message = caught instanceof Error ? caught.message : String(caught);
+	return /no such table: passkeys/i.test(message);
+}
+
+function passkeysUnavailableResponse(): Response {
+	return json(
+		{ error: '通行密钥功能尚未启用，请先使用 GitHub 登录', code: 'passkeys_not_migrated' },
+		503,
+		{ 'cache-control': 'no-store' },
+	);
+}
+
 export function rpIdOf(request: Request, env: Env): string {
 	return env.PASSKEY_RP_ID?.trim() || new URL(request.url).hostname;
 }
@@ -336,6 +350,18 @@ export async function passkeyLoginOptionsHandler({ request, env }: Ctx): Promise
 }
 
 export async function passkeyLoginVerifyHandler({ request, env }: Ctx): Promise<Response> {
+	try {
+		await env.DB.prepare('SELECT 1 FROM passkeys LIMIT 1').first();
+	} catch (caught) {
+		if (isMissingTableError(caught)) {
+			return noStoreJson(
+				{ error: '通行密钥功能尚未启用，请先使用 GitHub 登录', code: 'passkeys_not_migrated' },
+				503,
+				[clearCookie(PASSKEY_CHALLENGE_COOKIE)],
+			);
+		}
+		throw caught;
+	}
 	const challenge = await loadChallenge(request, env);
 	const clear = clearCookie(PASSKEY_CHALLENGE_COOKIE);
 	if (!challenge) {
@@ -361,7 +387,13 @@ export async function passkeyLoginVerifyHandler({ request, env }: Ctx): Promise<
 
 export async function passkeyRegisterOptionsHandler({ request, env }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
-	const existing = await listPasskeysByUser(env.DB, user.id);
+	let existing: PasskeyRow[];
+	try {
+		existing = await listPasskeysByUser(env.DB, user.id);
+	} catch (caught) {
+		if (isMissingTableError(caught)) return passkeysUnavailableResponse();
+		throw caught;
+	}
 	const { challenge, cookie } = await createChallenge(request, env);
 	return noStoreJson(registrationOptions(request, env, user, existing, challenge.challenge), 200, [cookie]);
 }
@@ -388,22 +420,35 @@ export async function passkeyRegisterVerifyHandler({ request, env }: Ctx): Promi
 		const row = await getPasskeyByCredentialId(env.DB, verified.credentialId);
 		return noStoreJson({ passkey: row ? formatPasskey(row) : null }, 200, [clear]);
 	} catch (caught) {
+		if (isMissingTableError(caught)) return passkeysUnavailableResponse();
 		return noStoreJson({ error: toMessage(caught) }, 400, [clear]);
 	}
 }
 
 export async function passkeyListHandler({ request, env }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
-	const passkeys = await listPasskeysByUser(env.DB, user.id);
-	return json({ passkeys: passkeys.map(formatPasskey) });
+	try {
+		const passkeys = await listPasskeysByUser(env.DB, user.id);
+		return json({ passkeys: passkeys.map(formatPasskey) });
+	} catch (caught) {
+		if (isMissingTableError(caught)) return json({ passkeys: [], migrated: false });
+		throw caught;
+	}
 }
 
 export async function passkeyDeleteHandler({ request, env, params }: Ctx): Promise<Response> {
 	const user = await requireUser(request, env);
 	const id = Number(params.id);
 	if (!Number.isInteger(id) || id <= 0) throw new HttpError(400, '无效的通行密钥 ID');
-	const passkey = await getPasskeyById(env.DB, user.id, id);
-	if (!passkey) throw new HttpError(404, '通行密钥不存在');
-	await deletePasskey(env.DB, user.id, id);
+	try {
+		const passkey = await getPasskeyById(env.DB, user.id, id);
+		if (!passkey) throw new HttpError(404, '通行密钥不存在');
+		await deletePasskey(env.DB, user.id, id);
+	} catch (caught) {
+		if (isMissingTableError(caught)) {
+			return json({ error: '通行密钥功能尚未启用，请先使用 GitHub 登录', code: 'passkeys_not_migrated' }, 503);
+		}
+		throw caught;
+	}
 	return json({ ok: true });
 }

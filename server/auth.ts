@@ -20,6 +20,7 @@ export function readCookie(request: Request, name: string): string | null {
 }
 
 async function hmacKey(secret: string): Promise<CryptoKey> {
+	if (!secret) throw new Error('SESSION_SECRET is not configured');
 	return crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
@@ -216,7 +217,13 @@ export async function handleAuthCallback(request: Request, env: Env): Promise<Re
 		avatarUrl: profile.avatar_url ?? null,
 	});
 
-	const session = await createSessionToken(env, user.id);
+	let session: string;
+	try {
+		session = await createSessionToken(env, user.id);
+	} catch (caught) {
+		console.error('auth: failed to create session token', caught);
+		return redirect(`${errorBase}${next && next !== '/' ? '&' : '?'}auth_error=config`, cookies);
+	}
 	console.log('auth: login ok', user.login);
 	return redirect(next, [sessionCookie(session), ...cookies]);
 }
