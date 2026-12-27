@@ -28,6 +28,7 @@
 			<div class="actions">
 				<a class="btn btn-lg" :href="data.theme.download_url">{{ t('detail.downloadZip') }}</a>
 				<a v-if="gitUrl" class="btn btn-ghost" :href="gitUrl" target="_blank" rel="noopener">{{ t('detail.viewSource') }}</a>
+				<button class="btn btn-ghost" type="button" @click="openReport">{{ t('report.button') }}</button>
 			</div>
 		</header>
 
@@ -43,6 +44,39 @@
 			</button>
 		</div>
 		<p v-if="actionError" class="error-banner">{{ actionError }}</p>
+		<p v-if="reportSuccess" class="success-banner">{{ t('report.success') }}</p>
+
+		<section v-if="showReport" class="panel report-panel">
+			<h2>{{ t('report.title') }}</h2>
+			<p v-if="reportError" class="error-banner">{{ reportError }}</p>
+			<div class="report-form">
+				<label class="field">
+					<span>{{ t('report.reasonLabel') }}</span>
+					<select v-model="reportReason" class="select">
+						<option value="spam">{{ t('report.reasonSpam') }}</option>
+						<option value="malware">{{ t('report.reasonMalware') }}</option>
+						<option value="inappropriate">{{ t('report.reasonInappropriate') }}</option>
+						<option value="copyright">{{ t('report.reasonCopyright') }}</option>
+						<option value="other">{{ t('report.reasonOther') }}</option>
+					</select>
+				</label>
+				<label class="field">
+					<span>{{ t('report.detailsLabel') }}</span>
+					<textarea
+						v-model="reportDetails"
+						rows="3"
+						maxlength="500"
+						:placeholder="t('report.detailsPlaceholder')"
+					></textarea>
+				</label>
+				<div class="report-actions">
+					<button class="btn" type="button" :disabled="reportBusy" @click="submitReport">
+						{{ reportBusy ? t('report.submitting') : t('report.submit') }}
+					</button>
+					<button class="btn btn-ghost" type="button" :disabled="reportBusy" @click="closeReport">{{ t('report.cancel') }}</button>
+				</div>
+			</div>
+		</section>
 
 		<div class="preview">
 			<img v-if="!broken" :src="data.theme.screenshot_url" :alt="data.theme.name" @error="broken = true" />
@@ -88,6 +122,50 @@
 				</p>
 			</section>
 		</div>
+
+		<section class="panel comments-section">
+			<h2>
+				{{ t('comments.title') }}
+				<span v-if="comments.length" class="comment-count">{{ comments.length }}</span>
+			</h2>
+			<p v-if="commentsError" class="error-banner">{{ commentsError }}</p>
+			<div v-if="me" class="comment-form">
+				<textarea v-model="commentText" rows="3" maxlength="2000" :placeholder="t('comments.placeholder')"></textarea>
+				<div class="comment-form-footer">
+					<span class="comment-limit">{{ commentText.length }} / 2000</span>
+					<button class="btn" type="button" :disabled="commentBusy || !commentText.trim()" @click="submitComment">
+						{{ commentBusy ? t('comments.submitting') : t('comments.submit') }}
+					</button>
+				</div>
+			</div>
+			<p v-else class="comment-login-hint">
+				{{ t('comments.loginRequired') }}
+				<RouterLink :to="{ name: 'login', query: { next: route.fullPath } }">{{ t('comments.loginAction') }}</RouterLink>
+			</p>
+			<div v-if="commentsLoading" class="comments-empty">{{ t('common.loading') }}</div>
+			<p v-else-if="!comments.length" class="comments-empty">{{ t('comments.empty') }}</p>
+			<ul v-else class="comment-list">
+				<li v-for="comment in comments" :key="comment.id" class="comment-item">
+					<img v-if="comment.author.avatar_url" class="comment-avatar" :src="comment.author.avatar_url" alt="" />
+					<div class="comment-main">
+						<div class="comment-head">
+							<span class="comment-author">{{ comment.author.login }}</span>
+							<span class="comment-date">{{ formatDate(comment.created_at) }}</span>
+							<button
+								v-if="comment.can_delete"
+								class="comment-delete"
+								type="button"
+								:disabled="deletingCommentId === comment.id"
+								@click="removeComment(comment)"
+							>
+								{{ t('comments.delete') }}
+							</button>
+						</div>
+						<p class="comment-content">{{ comment.content }}</p>
+					</div>
+				</li>
+			</ul>
+		</section>
 	</template>
 </template>
 
@@ -95,13 +173,13 @@
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { api, type ThemeDetail } from '@/api';
+import { api, ApiError, type ReportReason, type ThemeComment, type ThemeDetail } from '@/api';
 import { useAuth } from '@/composables/useAuth';
 
 const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
-const { me, loadMe } = useAuth();
+const { me, loadMe, goLogin } = useAuth();
 
 const data = ref<ThemeDetail | null>(null);
 const loading = ref(true);
@@ -109,6 +187,20 @@ const errorMsg = ref('');
 const actionError = ref('');
 const broken = ref(false);
 const busy = ref(false);
+
+const comments = ref<ThemeComment[]>([]);
+const commentsLoading = ref(false);
+const commentsError = ref('');
+const commentText = ref('');
+const commentBusy = ref(false);
+const deletingCommentId = ref<number | null>(null);
+
+const showReport = ref(false);
+const reportReason = ref<ReportReason>('spam');
+const reportDetails = ref('');
+const reportBusy = ref(false);
+const reportError = ref('');
+const reportSuccess = ref(false);
 
 const canManage = computed(() => me.value?.is_admin === true);
 
@@ -168,10 +260,88 @@ async function removePermanently(): Promise<void> {
 	}
 }
 
+async function loadComments(slug: string): Promise<void> {
+	commentsLoading.value = true;
+	commentsError.value = '';
+	try {
+		comments.value = (await api.listComments(slug)).comments;
+	} catch (error) {
+		commentsError.value = error instanceof Error ? error.message : t('comments.loadFailed');
+	} finally {
+		commentsLoading.value = false;
+	}
+}
+
+async function submitComment(): Promise<void> {
+	if (!data.value) return;
+	const content = commentText.value.trim();
+	if (!content) return;
+	commentBusy.value = true;
+	commentsError.value = '';
+	try {
+		const result = await api.addComment(data.value.theme.slug, content);
+		comments.value.unshift(result.comment);
+		commentText.value = '';
+	} catch (error) {
+		commentsError.value = error instanceof Error ? error.message : t('comments.postFailed');
+	} finally {
+		commentBusy.value = false;
+	}
+}
+
+async function removeComment(comment: ThemeComment): Promise<void> {
+	if (!data.value) return;
+	if (!window.confirm(t('comments.confirmDelete'))) return;
+	deletingCommentId.value = comment.id;
+	commentsError.value = '';
+	try {
+		await api.deleteComment(data.value.theme.slug, comment.id);
+		comments.value = comments.value.filter((item) => item.id !== comment.id);
+	} catch (error) {
+		commentsError.value = error instanceof Error ? error.message : t('comments.deleteFailed');
+	} finally {
+		deletingCommentId.value = null;
+	}
+}
+
+function openReport(): void {
+	reportError.value = '';
+	if (!me.value) {
+		goLogin(route.fullPath);
+		return;
+	}
+	reportSuccess.value = false;
+	showReport.value = true;
+}
+
+function closeReport(): void {
+	showReport.value = false;
+	reportError.value = '';
+}
+
+async function submitReport(): Promise<void> {
+	if (!data.value) return;
+	reportBusy.value = true;
+	reportError.value = '';
+	try {
+		await api.reportTheme(data.value.theme.slug, reportReason.value, reportDetails.value.trim());
+		showReport.value = false;
+		reportSuccess.value = true;
+		reportReason.value = 'spam';
+		reportDetails.value = '';
+	} catch (error) {
+		if (error instanceof ApiError && error.status === 409) reportError.value = t('report.alreadyReported');
+		else reportError.value = error instanceof Error ? error.message : t('report.failed');
+	} finally {
+		reportBusy.value = false;
+	}
+}
+
 onMounted(async () => {
 	await loadMe();
 	try {
 		data.value = await api.getTheme(String(route.params.slug));
+		void loadComments(data.value.theme.slug);
 	} catch (error) {
 		errorMsg.value = error instanceof Error ? error.message : t('detail.loadFailed');
 	} finally {
@@ -247,6 +417,7 @@ onMounted(async () => {
 .actions {
 	display: flex;
 	gap: 10px;
+	flex-wrap: wrap;
 }
 
 .admin-actions {
@@ -340,5 +511,165 @@ onMounted(async () => {
 	color: var(--text-faint);
 	font-size: 12px;
 	margin: 14px 0 0;
+}
+
+.success-banner {
+	margin-top: 16px;
+}
+
+.report-panel {
+	margin-top: 20px;
+}
+
+.report-form {
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.field {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	font-size: 13px;
+	color: var(--text-muted);
+}
+
+.field select,
+.field textarea {
+	width: 100%;
+}
+
+.field textarea {
+	resize: vertical;
+}
+
+.report-actions {
+	display: flex;
+	gap: 10px;
+}
+
+.comments-section {
+	margin-bottom: 48px;
+}
+
+.comment-count {
+	margin-left: 6px;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--text-faint);
+}
+
+.comment-form {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.comment-form textarea {
+	width: 100%;
+	resize: vertical;
+}
+
+.comment-form-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+.comment-limit {
+	font-size: 12px;
+	color: var(--text-faint);
+}
+
+.comment-login-hint {
+	margin: 0;
+	color: var(--text-muted);
+	font-size: 14px;
+}
+
+.comments-empty {
+	margin: 18px 0 0;
+	color: var(--text-faint);
+	font-size: 13px;
+}
+
+.comment-list {
+	list-style: none;
+	margin: 18px 0 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 14px;
+}
+
+.comment-item {
+	display: flex;
+	gap: 12px;
+	padding-top: 14px;
+	border-top: 1px solid var(--border);
+}
+
+.comment-item:first-child {
+	border-top: none;
+	padding-top: 0;
+}
+
+.comment-avatar {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	flex: none;
+}
+
+.comment-main {
+	flex: 1;
+	min-width: 0;
+}
+
+.comment-head {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-wrap: wrap;
+}
+
+.comment-author {
+	font-size: 14px;
+	font-weight: 600;
+}
+
+.comment-date {
+	font-size: 12px;
+	color: var(--text-faint);
+}
+
+.comment-delete {
+	margin-left: auto;
+	background: none;
+	border: none;
+	padding: 0;
+	color: var(--text-faint);
+	font-size: 12px;
+	cursor: pointer;
+}
+
+.comment-delete:hover:not(:disabled) {
+	color: var(--danger);
+}
+
+.comment-delete:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+.comment-content {
+	margin: 6px 0 0;
+	color: var(--text-muted);
+	font-size: 14px;
+	line-height: 1.65;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
 }
 </style>

@@ -9,6 +9,7 @@
 				<RouterLink to="/">{{ t('header.allThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/dashboard">{{ t('header.myThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/submit">{{ t('header.publishTheme') }}</RouterLink>
+				<RouterLink v-if="me?.is_admin" to="/admin">{{ t('adminReports.title') }}</RouterLink>
 			</nav>
 			<div class="user">
 				<LocaleSwitcher />
@@ -23,7 +24,7 @@
 					</RouterLink>
 					<img v-if="me.avatar_url" class="avatar" :src="me.avatar_url" :alt="me.login" />
 					<span class="login">{{ me.login }}</span>
-					<span v-if="me.is_admin" class="admin-badge">{{ t('header.admin') }}</span>
+					<RouterLink v-if="me.is_admin" class="admin-badge" to="/admin">{{ t('header.admin') }}</RouterLink>
 					<button class="btn btn-ghost" type="button" @click="logout">{{ t('header.logout') }}</button>
 				</template>
 				<RouterLink v-else-if="loaded" class="btn" to="/login">{{ t('header.login') }}</RouterLink>
@@ -125,6 +126,7 @@ onMounted(loadMe);
 	border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 	background: color-mix(in srgb, var(--accent) 12%, transparent);
 	white-space: nowrap;
+	text-decoration: none;
 }
 
 .icon {

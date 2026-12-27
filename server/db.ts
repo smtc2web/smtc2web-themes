@@ -55,6 +55,41 @@ export interface VersionRow {
 	created_at: string;
 }
 
+export interface CommentRow {
+	id: number;
+	theme_id: number;
+	user_id: number;
+	content: string;
+	created_at: string;
+	updated_at: string;
+	author_login: string;
+	author_avatar_url: string | null;
+}
+
+export interface CommentOwnerRow {
+	id: number;
+	user_id: number;
+	theme_author_id: number;
+}
+
+export interface ReportRow {
+	id: number;
+	theme_id: number;
+	reporter_id: number;
+	reason: string;
+	details: string;
+	status: string;
+	created_at: string;
+	resolved_at: string | null;
+	resolved_by: number | null;
+	reporter_login: string;
+	reporter_avatar_url: string | null;
+	theme_slug: string;
+	theme_name: string;
+	theme_status: string;
+	resolver_login: string | null;
+}
+
 const THEME_SELECT = `
 	SELECT t.*, u.login AS author_login, u.avatar_url AS author_avatar_url,
 		(SELECT COUNT(*) FROM theme_versions v WHERE v.theme_id = t.id) AS version_count
@@ -278,7 +313,108 @@ export async function setThemeStatus(db: D1Database, themeId: number, status: st
 
 export async function deleteTheme(db: D1Database, themeId: number): Promise<void> {
 	await db.batch([
+		db.prepare('DELETE FROM theme_comments WHERE theme_id = ?').bind(themeId),
+		db.prepare('DELETE FROM theme_reports WHERE theme_id = ?').bind(themeId),
 		db.prepare('DELETE FROM theme_versions WHERE theme_id = ?').bind(themeId),
 		db.prepare('DELETE FROM themes WHERE id = ?').bind(themeId),
 	]);
+}
+
+const COMMENT_SELECT = `
+	SELECT c.*, u.login AS author_login, u.avatar_url AS author_avatar_url
+	FROM theme_comments c JOIN users u ON u.id = c.user_id
+`;
+
+export async function listCommentsByTheme(db: D1Database, themeId: number, limit = 200): Promise<CommentRow[]> {
+	const rows = await db
+		.prepare(`${COMMENT_SELECT} WHERE c.theme_id = ? ORDER BY c.created_at DESC, c.id DESC LIMIT ?`)
+		.bind(themeId, limit)
+		.all<CommentRow>();
+	return rows.results ?? [];
+}
+
+export function getCommentById(db: D1Database, id: number): Promise<CommentRow | null> {
+	return db.prepare(`${COMMENT_SELECT} WHERE c.id = ?`).bind(id).first<CommentRow>();
+}
+
+export function getCommentOwner(db: D1Database, themeId: number, commentId: number): Promise<CommentOwnerRow | null> {
+	return db
+		.prepare(
+			`SELECT c.id, c.user_id, t.author_id AS theme_author_id
+			 FROM theme_comments c JOIN themes t ON t.id = c.theme_id
+			 WHERE c.id = ? AND c.theme_id = ?`,
+		)
+		.bind(commentId, themeId)
+		.first<CommentOwnerRow>();
+}
+
+export async function insertComment(db: D1Database, themeId: number, userId: number, content: string): Promise<CommentRow> {
+	const result = await db
+		.prepare('INSERT INTO theme_comments (theme_id, user_id, content) VALUES (?, ?, ?)')
+		.bind(themeId, userId, content)
+		.run();
+	const row = await getCommentById(db, Number(result.meta.last_row_id));
+	if (!row) throw new Error('failed to insert comment');
+	return row;
+}
+
+export async function deleteComment(db: D1Database, id: number): Promise<boolean> {
+	const result = await db.prepare('DELETE FROM theme_comments WHERE id = ?').bind(id).run();
+	return (result.meta.changes ?? 0) > 0;
+}
+
+export function getOpenReport(db: D1Database, themeId: number, reporterId: number): Promise<{ id: number } | null> {
+	return db
+		.prepare("SELECT id FROM theme_reports WHERE theme_id = ? AND reporter_id = ? AND status = 'open' LIMIT 1")
+		.bind(themeId, reporterId)
+		.first<{ id: number }>();
+}
+
+export async function insertReport(
+	db: D1Database,
+	report: { themeId: number; reporterId: number; reason: string; details: string },
+): Promise<number> {
+	const result = await db
+		.prepare('INSERT INTO theme_reports (theme_id, reporter_id, reason, details) VALUES (?, ?, ?, ?)')
+		.bind(report.themeId, report.reporterId, report.reason, report.details)
+		.run();
+	return Number(result.meta.last_row_id);
+}
+
+const REPORT_SELECT = `
+	SELECT r.*, u.login AS reporter_login, u.avatar_url AS reporter_avatar_url,
+		t.slug AS theme_slug, t.name AS theme_name, t.status AS theme_status,
+		ru.login AS resolver_login
+	FROM theme_reports r
+	JOIN users u ON u.id = r.reporter_id
+	JOIN themes t ON t.id = r.theme_id
+	LEFT JOIN users ru ON ru.id = r.resolved_by
+`;
+
+export async function listReports(db: D1Database, status: string | null, limit = 200): Promise<ReportRow[]> {
+	const where = status ? 'WHERE r.status = ?' : '';
+	const statement = db.prepare(`${REPORT_SELECT} ${where} ORDER BY r.created_at DESC, r.id DESC LIMIT ?`);
+	const bound = status ? statement.bind(status, limit) : statement.bind(limit);
+	const rows = await bound.all<ReportRow>();
+	return rows.results ?? [];
+}
+
+export function getReportById(db: D1Database, id: number): Promise<ReportRow | null> {
+	return db.prepare(`${REPORT_SELECT} WHERE r.id = ?`).bind(id).first<ReportRow>();
+}
+
+export async function updateReportStatus(
+	db: D1Database,
+	id: number,
+	status: 'open' | 'resolved' | 'dismissed',
+	resolverId: number,
+): Promise<void> {
+	if (status === 'open') {
+		await db.prepare("UPDATE theme_reports SET status = 'open', resolved_at = NULL, resolved_by = NULL WHERE id = ?").bind(id).run();
+		return;
+	}
+	await db
+		.prepare("UPDATE theme_reports SET status = ?, resolved_at = datetime('now'), resolved_by = ? WHERE id = ?")
+		.bind(status, resolverId, id)
+		.run();
 }

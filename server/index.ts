@@ -1,4 +1,12 @@
 import { handleAuthCallback, handleAuthStart, handleLogout } from './auth';
+import {
+	adminListReportsHandler,
+	adminUpdateReportHandler,
+	createCommentHandler,
+	createReportHandler,
+	deleteCommentHandler,
+	listCommentsHandler,
+} from './community';
 import { error, HttpError } from './http';
 import {
 	passkeyDeleteHandler,
@@ -36,6 +44,10 @@ const routes: Route[] = [
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: getThemeHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/themes/:slug/screenshot' }), handler: getScreenshotHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/themes/:slug/download' }), handler: downloadHandler, public: true },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/themes/:slug/comments' }), handler: listCommentsHandler, public: true },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes/:slug/comments' }), handler: createCommentHandler },
+	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/themes/:slug/comments/:id' }), handler: deleteCommentHandler },
+	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes/:slug/reports' }), handler: createReportHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/tags' }), handler: listTagsHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/sitemap.xml' }), handler: sitemapHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me' }), handler: meHandler },
@@ -44,6 +56,8 @@ const routes: Route[] = [
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys/options' }), handler: passkeyRegisterOptionsHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/me/passkeys' }), handler: passkeyRegisterVerifyHandler },
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/me/passkeys/:id' }), handler: passkeyDeleteHandler },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admin/reports' }), handler: adminListReportsHandler },
+	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/admin/reports/:id' }), handler: adminUpdateReportHandler },
 	{ method: 'POST', pattern: new URLPattern({ pathname: '/api/themes' }), handler: createThemeHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: patchThemeHandler },
 	{ method: 'DELETE', pattern: new URLPattern({ pathname: '/api/themes/:slug' }), handler: deleteThemeHandler },

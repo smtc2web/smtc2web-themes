@@ -45,6 +45,33 @@ export interface ThemeDetail {
 	versions: ThemeVersion[];
 }
 
+export interface ThemeComment {
+	id: number;
+	content: string;
+	author: ThemeAuthor;
+	created_at: string;
+	can_delete: boolean;
+}
+
+export type ReportReason = 'spam' | 'malware' | 'inappropriate' | 'copyright' | 'other';
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+
+export interface ReportInfo {
+	id: number;
+	theme: {
+		slug: string;
+		name: string;
+		status: 'published' | 'hidden' | 'deleted';
+	};
+	reporter: ThemeAuthor;
+	reason: ReportReason;
+	details: string;
+	status: ReportStatus;
+	created_at: string;
+	resolved_at: string | null;
+	resolved_by: string | null;
+}
+
 export interface Me {
 	login: string;
 	name: string | null;
@@ -163,6 +190,36 @@ export const api = {
 	},
 	deleteTheme(slug: string): Promise<{ ok: true }> {
 		return request(`/api/themes/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+	},
+	listComments(slug: string): Promise<{ comments: ThemeComment[] }> {
+		return request(`/api/themes/${encodeURIComponent(slug)}/comments`);
+	},
+	addComment(slug: string, content: string): Promise<{ comment: ThemeComment }> {
+		return request(`/api/themes/${encodeURIComponent(slug)}/comments`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ content }),
+		});
+	},
+	deleteComment(slug: string, id: number): Promise<{ ok: true }> {
+		return request(`/api/themes/${encodeURIComponent(slug)}/comments/${id}`, { method: 'DELETE' });
+	},
+	reportTheme(slug: string, reason: ReportReason, details: string): Promise<{ ok: true; id: number }> {
+		return request(`/api/themes/${encodeURIComponent(slug)}/reports`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ reason, details }),
+		});
+	},
+	listReports(status: ReportStatus | 'all' = 'open'): Promise<{ reports: ReportInfo[] }> {
+		return request(`/api/admin/reports?status=${status}`);
+	},
+	setReportStatus(id: number, status: ReportStatus): Promise<{ report: ReportInfo }> {
+		return request(`/api/admin/reports/${id}`, {
+			method: 'PATCH',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ status }),
+		});
 	},
 	logout(): Promise<{ ok: true }> {
 		return request('/api/auth/logout', { method: 'POST' });

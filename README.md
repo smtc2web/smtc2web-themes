@@ -6,6 +6,8 @@
 
 - 公开目录：搜索、标签筛选、按更新/下载/名称排序
 - 主题详情：预览图、描述、标签、版本历史、下载
+- 评论：登录用户可在主题详情页发表评论，评论作者、主题作者或管理员可删除评论；评论列表公开可读
+- 举报：登录用户可举报主题并填写原因与补充说明；管理员在 `/admin` 查看并处理（标记已处理 / 忽略 / 重新打开）
 - 登录页（`/login`）：支持「使用 GitHub 登录」与「使用 通行密钥 登录」两种方式
 - 通行密钥（WebAuthn / Passkey）：登录后在「我的主题」中添加 / 移除通行密钥，之后可在登录页用指纹、面容或 PIN 直接登录
 - GitHub 登录：上传 ZIP、发布新版本、下架 / 恢复 / 删除自己的主题
@@ -70,12 +72,18 @@ pnpm deploy
 | GET | `/api/themes/:slug` | 主题详情与版本历史 |
 | GET | `/api/themes/:slug/screenshot` | 最新版本截图 |
 | GET | `/api/themes/:slug/download?version=` | 下载 ZIP（未指定 version 时为最新版） |
+| GET | `/api/themes/:slug/comments` | 主题评论列表（公开，登录后返回 `can_delete`） |
+| POST | `/api/themes/:slug/comments` | 发表评论：`{"content":"..."}` |
+| DELETE | `/api/themes/:slug/comments/:id` | 删除评论（评论作者、主题作者或管理员） |
+| POST | `/api/themes/:slug/reports` | 举报主题：`{"reason":"spam"｜"malware"｜"inappropriate"｜"copyright"｜"other","details":"..."}` |
 | GET | `/api/tags` | 标签及数量 |
 | GET | `/api/me` | 当前登录用户 |
 | GET | `/api/me/themes` | 自己发布的主题（含已下架） |
 | POST | `/api/themes` | 网页上传 ZIP（multipart：`file`、可选 `slug`） |
 | PATCH | `/api/themes/:slug` | 修改状态：`{"status":"hidden"｜"published"}` |
 | DELETE | `/api/themes/:slug` | 删除主题及其全部版本 |
+| GET | `/api/admin/reports?status=open` | 管理员查看举报列表（`status`: `open` / `resolved` / `dismissed` / `all`） |
+| PATCH | `/api/admin/reports/:id` | 管理员更新举报状态：`{"status":"resolved"｜"dismissed"｜"open"}` |
 | POST | `/api/actions/publish` | GitHub Actions OIDC 自动发布（`Authorization: Bearer <JWT>`） |
 | POST | `/api/auth/passkey/options` | 获取通行密钥登录挑战（设置签名 cookie） |
 | POST | `/api/auth/passkey/verify` | 校验通行密钥断言并登录：`{"credential":..., "next":"/"}` |

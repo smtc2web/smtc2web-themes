@@ -29,6 +29,11 @@ const router = createRouter({
 			name: 'submit',
 			component: () => import('@/views/SubmitView.vue'),
 		},
+		{
+			path: '/admin',
+			name: 'admin',
+			component: () => import('@/views/AdminView.vue'),
+		},
 	],
 	scrollBehavior() {
 		return { top: 0 };
