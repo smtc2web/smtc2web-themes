@@ -421,9 +421,17 @@ onMounted(async () => {
 	gap: 8px;
 }
 
-.duration-row input {
+/* Override the width: 100% from .form-field: with flex-basis: 0% on the input,
+   a select based at 100% would shrink the input to zero width. */
+.duration-row input[type='number'] {
 	flex: 1;
 	min-width: 0;
+	width: auto;
+}
+
+.duration-row select {
+	flex: none;
+	width: auto;
 }
 
 .modal-actions {
