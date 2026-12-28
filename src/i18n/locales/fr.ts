@@ -18,6 +18,7 @@ export default {
 		logout: 'Se déconnecter',
 		admin: 'Admin',
 		adminPanel: 'Espace admin',
+		settings: 'Paramètres',
 	},
 	login: {
 		title: 'Se connecter à smtc2web Boutique de thèmes',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'Se connecter avec GitHub',
 		withPasskey: 'Se connecter avec une clé d\'accès',
 		passkeyPending: 'En attente de la vérification de la clé d\'accès…',
-		passkeyHint: 'Une clé d\'accès permet de se connecter par empreinte, visage ou code PIN. Ajoutez-en une dans Mes thèmes une fois connecté.',
+		passkeyHint: 'Une clé d\'accès permet de se connecter par empreinte, visage ou code PIN. Ajoutez-en une dans la page « Paramètres » une fois connecté.',
 		unsupported: 'Les clés d\'accès ne sont pas prises en charge sur ce navigateur ou cet appareil.',
 		passkeyFailed: 'Échec de la connexion avec la clé d\'accès. Veuillez réessayer.',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: 'Préférences',
+		loginRequired: 'Connectez-vous pour accéder à vos paramètres.',
+		loginAction: 'Se connecter avec GitHub',
 		timezoneLabel: 'Fuseau horaire',
 		timezoneDescription: 'Utilisé pour afficher les dates et heures sur le site. Choisissez « Suivre les paramètres système » pour utiliser le fuseau horaire configuré par l\'administrateur.',
 		followSystem: 'Suivre les paramètres système ({timezone})',

@@ -18,6 +18,7 @@ export default {
 		logout: '접속 해제',
 		admin: '관리자',
 		adminPanel: '관리자 페이지',
+		settings: '설정',
 	},
 	login: {
 		title: 'smtc2web 테마상점 접속',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'GitHub로 접속',
 		withPasskey: '통행키로 접속',
 		passkeyPending: '통행키 확인을 기다리는 중…',
-		passkeyHint: '통행키를 사용하면 지문, 얼굴 또는 PIN으로 접속할 수 있습니다. 접속 후 "내 테마"에서 통행키를 추가하세요.',
+		passkeyHint: '통행키를 사용하면 지문, 얼굴 또는 PIN으로 접속할 수 있습니다. 접속 후 "설정" 페이지에서 통행키를 추가하세요.',
 		unsupported: '현재 브라우저 또는 기기에서는 통행키를 지원하지 않습니다.',
 		passkeyFailed: '통행키 접속에 실패했습니다. 다시 시도해 주십시오.',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: '환경 설정',
+		loginRequired: '설정에 들어가려면 접속하세요.',
+		loginAction: 'GitHub로 접속',
 		timezoneLabel: '시간대',
 		timezoneDescription: '사이트에서 날짜와 시간을 표시하는 데 쓰입니다. 《체계기본값 따르기》를 선택하면 사이트 관리자가 설정한 시간대를 씁니다.',
 		followSystem: '체계기본값 따르기 ({timezone})',

@@ -18,6 +18,7 @@ export default {
 		logout: 'Uitloggen',
 		admin: 'Beheerder',
 		adminPanel: 'Beheerpaneel',
+		settings: 'Instellingen',
 	},
 	login: {
 		title: 'Inloggen op smtc2web Themawinkel',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'Inloggen met GitHub',
 		withPasskey: 'Inloggen met een passkey',
 		passkeyPending: 'Wachten op passkey-verificatie…',
-		passkeyHint: 'Met passkeys kun je inloggen met je vingerafdruk, gezicht of pincode. Voeg er een toe in Mijn thema\'s nadat je bent ingelogd.',
+		passkeyHint: 'Met passkeys kun je inloggen met je vingerafdruk, gezicht of pincode. Voeg er een toe op de pagina Instellingen nadat je bent ingelogd.',
 		unsupported: 'Passkeys worden niet ondersteund in deze browser of op dit apparaat.',
 		passkeyFailed: 'Inloggen met passkey mislukt. Probeer het opnieuw.',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: 'Voorkeuren',
+		loginRequired: 'Log in om je instellingen te beheren.',
+		loginAction: 'Inloggen met GitHub',
 		timezoneLabel: 'Tijdzone',
 		timezoneDescription: 'Wordt gebruikt om datums en tijden op de site weer te geven. Kies "Systeemstandaard volgen" om de door de beheerder ingestelde tijdzone te gebruiken.',
 		followSystem: 'Systeemstandaard volgen ({timezone})',

@@ -18,6 +18,7 @@ export default {
 		logout: 'ログアウト',
 		admin: '管理者',
 		adminPanel: '管理画面',
+		settings: '設定',
 	},
 	login: {
 		title: 'smtc2web テーマストアにログイン',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'GitHub でログイン',
 		withPasskey: 'パスキーでログイン',
 		passkeyPending: 'パスキーの確認を待っています…',
-		passkeyHint: 'パスキーを使うと、指紋・顔認証・PIN でログインできます。ログイン後、「マイテーマ」からパスキーを追加してください。',
+		passkeyHint: 'パスキーを使うと、指紋・顔認証・PIN でログインできます。ログイン後、「設定」ページからパスキーを追加してください。',
 		unsupported: 'このブラウザまたはデバイスはパスキーに対応していません。',
 		passkeyFailed: 'パスキーでのログインに失敗しました。もう一度お試しください。',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: '環境設定',
+		loginRequired: '設定にアクセスするにはログインしてください。',
+		loginAction: 'GitHub でログイン',
 		timezoneLabel: 'タイムゾーン',
 		timezoneDescription: 'サイト内の日付と時刻の表示に使用されます。「システムデフォルトに従う」を選ぶと、管理者が設定したタイムゾーンが使われます。',
 		followSystem: 'システムデフォルトに従う（{timezone}）',

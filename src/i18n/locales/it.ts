@@ -18,6 +18,7 @@ export default {
 		logout: 'Esci',
 		admin: 'Admin',
 		adminPanel: 'Pannello di amministrazione',
+		settings: 'Impostazioni',
 	},
 	login: {
 		title: 'Accedi a smtc2web Store Temi',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'Accedi con GitHub',
 		withPasskey: 'Accedi con una passkey',
 		passkeyPending: 'In attesa della verifica della passkey…',
-		passkeyHint: 'Le passkey permettono di accedere con impronta digitale, volto o PIN. Aggiungine una in I miei temi dopo l\'accesso.',
+		passkeyHint: 'Le passkey permettono di accedere con impronta digitale, volto o PIN. Aggiungine una nella pagina «Impostazioni» dopo l\'accesso.',
 		unsupported: 'Le passkey non sono supportate in questo browser o dispositivo.',
 		passkeyFailed: 'Accesso con passkey non riuscito. Riprova.',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: 'Preferenze',
+		loginRequired: 'Accedi per gestire le tue impostazioni.',
+		loginAction: 'Accedi con GitHub',
 		timezoneLabel: 'Fuso orario',
 		timezoneDescription: 'Usato per mostrare date e orari sul sito. Seleziona "Segui impostazioni di sistema" per usare il fuso orario configurato dall\'amministratore.',
 		followSystem: 'Segui impostazioni di sistema ({timezone})',

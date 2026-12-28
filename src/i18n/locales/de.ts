@@ -18,6 +18,7 @@ export default {
 		logout: 'Abmelden',
 		admin: 'Admin',
 		adminPanel: 'Admin-Bereich',
+		settings: 'Einstellungen',
 	},
 	login: {
 		title: 'Bei smtc2web Theme-Store anmelden',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'Mit GitHub anmelden',
 		withPasskey: 'Mit Passkey anmelden',
 		passkeyPending: 'Warte auf Passkey-Bestätigung…',
-		passkeyHint: 'Mit Passkeys kannst du dich per Fingerabdruck, Gesicht oder PIN anmelden. Füge einen Passkey in „Meine Themes" hinzu, nachdem du dich angemeldet hast.',
+		passkeyHint: 'Mit Passkeys kannst du dich per Fingerabdruck, Gesicht oder PIN anmelden. Füge einen Passkey auf der Seite „Einstellungen" hinzu, nachdem du dich angemeldet hast.',
 		unsupported: 'Passkeys werden in diesem Browser oder auf diesem Gerät nicht unterstützt.',
 		passkeyFailed: 'Passkey-Anmeldung fehlgeschlagen. Bitte erneut versuchen.',
 	},
@@ -236,7 +237,9 @@ export default {
 		timezone: 'Zeitzone: {timezone}',
 	},
 	settings: {
-		title: 'Einstellungen',
+		title: 'Präferenzen',
+		loginRequired: 'Bitte melde dich an, um auf deine Einstellungen zuzugreifen.',
+		loginAction: 'Mit GitHub anmelden',
 		timezoneLabel: 'Zeitzone',
 		timezoneDescription: 'Wird verwendet, um Datum und Uhrzeit auf der Website anzuzeigen. Wähle „Systemstandard folgen“, um die vom Administrator konfigurierte Zeitzone zu verwenden.',
 		followSystem: 'Systemstandard folgen ({timezone})',

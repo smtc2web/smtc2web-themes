@@ -18,6 +18,7 @@ export default {
 		logout: '退出',
 		admin: '管理员',
 		adminPanel: '管理后台',
+		settings: '设置',
 	},
 	login: {
 		title: '登录 smtc2web 主题商店',
@@ -25,7 +26,7 @@ export default {
 		withGithub: '使用 GitHub 登录',
 		withPasskey: '使用 通行密钥 登录',
 		passkeyPending: '正在等待通行密钥验证…',
-		passkeyHint: '通行密钥可使用设备自带的指纹、面容或 PIN 快速登录。先在「我的主题」中为已登录账号添加通行密钥。',
+		passkeyHint: '通行密钥可使用设备自带的指纹、面容或 PIN 快速登录。先在「设置」页面为已登录账号添加通行密钥。',
 		unsupported: '当前设备或浏览器不支持通行密钥。',
 		passkeyFailed: '通行密钥登录失败，请重试。',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: '偏好设置',
+		loginRequired: '请登录以访问你的设置。',
+		loginAction: '使用 GitHub 登录',
 		timezoneLabel: '时区',
 		timezoneDescription: '用于在站内显示日期和时间。选择「跟随系统默认」将使用站点管理员配置的时区。',
 		followSystem: '跟随系统默认（{timezone}）',

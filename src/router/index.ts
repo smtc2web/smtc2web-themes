@@ -25,6 +25,11 @@ const router = createRouter({
 			component: () => import('@/views/DashboardView.vue'),
 		},
 		{
+			path: '/settings',
+			name: 'settings',
+			component: () => import('@/views/SettingsView.vue'),
+		},
+		{
 			path: '/submit/:slug?',
 			name: 'submit',
 			component: () => import('@/views/SubmitView.vue'),

@@ -9,12 +9,13 @@
 				<RouterLink to="/">{{ t('header.allThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/dashboard">{{ t('header.myThemes') }}</RouterLink>
 				<RouterLink v-if="me" to="/submit">{{ t('header.publishTheme') }}</RouterLink>
+				<RouterLink v-if="me" to="/settings">{{ t('header.settings') }}</RouterLink>
 				<RouterLink v-if="me?.is_admin" to="/admin">{{ t('header.adminPanel') }}</RouterLink>
 			</nav>
 			<div class="user">
 				<LocaleSwitcher />
 				<template v-if="me">
-					<RouterLink v-if="me.passkey_enabled" class="icon-link" to="/dashboard#passkeys" :title="t('header.passkeys')" :aria-label="t('header.passkeys')">
+					<RouterLink v-if="me.passkey_enabled" class="icon-link" to="/settings#passkeys" :title="t('header.passkeys')" :aria-label="t('header.passkeys')">
 						<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
 							<circle cx="9" cy="9" r="4" />
 							<path d="M12.5 12.5 21 21" />

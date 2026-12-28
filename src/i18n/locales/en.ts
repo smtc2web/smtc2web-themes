@@ -18,6 +18,7 @@ export default {
 		logout: 'Sign out',
 		admin: 'Admin',
 		adminPanel: 'Admin Panel',
+		settings: 'Settings',
 	},
 	login: {
 		title: 'Sign in to smtc2web Theme Store',
@@ -25,7 +26,7 @@ export default {
 		withGithub: 'Sign in with GitHub',
 		withPasskey: 'Sign in with a Passkey',
 		passkeyPending: 'Waiting for passkey verification…',
-		passkeyHint: 'Passkeys let you sign in with your device\'s fingerprint, face, or PIN. Add one in My Themes after signing in.',
+		passkeyHint: 'Passkeys let you sign in with your device\'s fingerprint, face, or PIN. Add one on the Settings page after signing in.',
 		unsupported: 'Passkeys are not supported in this browser or device.',
 		passkeyFailed: 'Passkey sign-in failed. Please try again.',
 	},
@@ -237,6 +238,8 @@ export default {
 	},
 	settings: {
 		title: 'Preferences',
+		loginRequired: 'Please sign in to access your settings.',
+		loginAction: 'Sign in with GitHub',
 		timezoneLabel: 'Time zone',
 		timezoneDescription: 'Used to display dates and times on the site. Choose "Follow system default" to use the time zone configured by the site admin.',
 		followSystem: 'Follow system default ({timezone})',
