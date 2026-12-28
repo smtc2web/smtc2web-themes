@@ -2,3 +2,5 @@
 GITHUB_CLIENT_ID=dev-placeholder
 GITHUB_CLIENT_SECRET=dev-placeholder
 SESSION_SECRET=local-test-secret
+# 管理员 GitHub 用户名列表，逗号分隔支持多个管理员（大小写不敏感）；本地开发时覆盖 wrangler.jsonc 中的值
+ADMIN_GITHUB_LOGINS=your-github-login

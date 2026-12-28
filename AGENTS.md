@@ -6,7 +6,7 @@ Vue 3 SPA (`src/`) + Cloudflare Worker API (`server/index.ts`) for the smtc2web 
 
 - `pnpm dev` — Vite dev server; the Worker and local D1/R2 run in workerd alongside it.
 - `pnpm type-check` — `vue-tsc --build` over three TS projects (app / node / worker). A type error fails the build.
-- `pnpm test` — `node --test server/archive.test.ts server/webauthn.test.ts` (no test framework; relies on Node ≥22.18 TS type stripping). Test files cannot import extensionless server modules under Node ESM; `archive.test.ts` only imports `archive.ts`, and `webauthn.test.ts` is self-contained (independent CBOR/ES256 oracle checks against the spec).
+- `pnpm test` — `node --test server/admins.test.ts server/archive.test.ts server/webauthn.test.ts` (no test framework; relies on Node ≥22.18 TS type stripping). Test files cannot import extensionless server modules under Node ESM; `admins.test.ts` only imports `admins.ts`, `archive.test.ts` only imports `archive.ts`, and `webauthn.test.ts` is self-contained (independent CBOR/ES256 oracle checks against the spec).
 - `pnpm build` — runs `type-check` and `vite build` in parallel; `pnpm deploy` — build, then `pnpm run migrate:if-d1` (applies pending remote D1 migrations via `scripts/migrate-if-d1.mjs`), then `wrangler deploy`.
 - `pnpm db:migrate:local` / `pnpm db:migrate:remote` — apply `server/migrations` to D1. Run the local one once before `pnpm dev`.
 - `pnpm cf-typegen` — regenerate `worker-configuration.d.ts` after changing bindings/vars in `wrangler.jsonc`.
@@ -17,7 +17,7 @@ No lint or formatter tooling exists; do not invent commands. Node `^22.18.0 || >
 
 - D1 `DB` (database `smtc2web-themes`) and R2 `THEMES_BUCKET` (bucket `smtc2web-themes`, private — downloads stream through the Worker for counting).
 - Secrets `GITHUB_CLIENT_SECRET` and `SESSION_SECRET` are not in `wrangler.jsonc`; they are declared in `server/env.d.ts` and set with `wrangler secret put`. Local dev uses `.dev.vars` (gitignored; see `.dev.vars.example`).
-- Vars `GITHUB_CLIENT_ID`, `ADMIN_GITHUB_LOGINS`, `OIDC_AUDIENCE`, `OIDC_WORKFLOW_REF` live in `wrangler.jsonc`; custom domain route `themes.smtc2web.org`.
+- Vars `GITHUB_CLIENT_ID`, `ADMIN_GITHUB_LOGINS`, `OIDC_AUDIENCE`, `OIDC_WORKFLOW_REF` live in `wrangler.jsonc`; custom domain route `themes.smtc2web.org`. `ADMIN_GITHUB_LOGINS` is a comma-separated list of GitHub logins, so multiple admins are supported (case-insensitive match; parsing lives in `server/admins.ts`); override it in `.dev.vars` for local development.
 
 ## Architecture notes
 

@@ -12,7 +12,7 @@
 		"deploy": "pnpm run build && pnpm run migrate:if-d1 && wrangler deploy",
 		"migrate:if-d1": "node scripts/migrate-if-d1.mjs",
 		"cf-typegen": "wrangler types",
-		"test": "node --test server/archive.test.ts server/webauthn.test.ts",
+		"test": "node --test server/admins.test.ts server/archive.test.ts server/webauthn.test.ts",
 		"db:migrate:local": "wrangler d1 migrations apply smtc2web-themes --local",
 		"db:migrate:remote": "wrangler d1 migrations apply smtc2web-themes --remote"
 	},
