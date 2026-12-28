@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web Themawinkel',
 		guidelines: 'Communityrichtlijnen',
+		about: 'Over',
 	},
 	home: {
 		heroTitle: 'Kies een thema voor je stream',
@@ -262,6 +263,12 @@ export default {
 		saved: 'Systeeminstellingen opgeslagen.',
 		saveFailed: 'Systeeminstellingen opslaan mislukt',
 		loadFailed: 'Systeeminstellingen laden mislukt',
+	},
+	about: {
+		title: 'Over de smtc2web Themawinkel',
+		intro: 'De smtc2web Themawinkel is het themaplatform van de community voor smtc2web: blader door thema\'s die door community-makers zijn gemaakt, download ze en importeer ze met één klik in de smtc2web-app. Log in met GitHub om je eigen thema\'s te publiceren en beheren — via webupload of automatisch via GitHub Actions. Volg de communityrichtlijnen om de winkel voor iedereen vriendelijk en veilig te houden.',
+		adminsTitle: 'Beheerders',
+		adminsHint: 'Beheerders keuren thema\'s goed en houden de community draaiend. Je bereikt ze op GitHub:',
 	},
 	guidelines: {
 		title: 'Communityrichtlijnen voor thema\'s',

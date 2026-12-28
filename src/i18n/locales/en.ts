@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web Theme Store',
 		guidelines: 'Community Guidelines',
+		about: 'About',
 	},
 	home: {
 		heroTitle: 'Pick a theme for your stream',
@@ -262,6 +263,12 @@ export default {
 		saved: 'System settings saved.',
 		saveFailed: 'Failed to save system settings',
 		loadFailed: 'Failed to load system settings',
+	},
+	about: {
+		title: 'About smtc2web Theme Store',
+		intro: 'The smtc2web Theme Store is the community theme platform for smtc2web: browse and download themes made by community creators, then import them into the smtc2web app with one click. Sign in with GitHub to publish and maintain your own themes — by web upload or automatically via GitHub Actions. Please follow the community guidelines to keep the store friendly and safe for everyone.',
+		adminsTitle: 'Admins',
+		adminsHint: 'Admins review themes and keep the community running. You can reach them on GitHub:',
 	},
 	guidelines: {
 		title: 'Theme Community Guidelines',

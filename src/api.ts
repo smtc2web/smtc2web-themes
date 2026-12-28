@@ -3,6 +3,12 @@ export interface ThemeAuthor {
 	avatar_url: string | null;
 }
 
+export interface PublicAdmin {
+	login: string;
+	name: string | null;
+	avatar_url: string | null;
+}
+
 export interface ThemeSummary {
 	slug: string;
 	name: string;
@@ -194,6 +200,9 @@ export const api = {
 	},
 	listTags(): Promise<{ tags: Array<{ tag: string; count: number }> }> {
 		return request('/api/tags');
+	},
+	listAdmins(): Promise<{ admins: PublicAdmin[] }> {
+		return request('/api/admins');
 	},
 	async me(): Promise<Me | null> {
 		try {

@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web 테마상점',
 		guidelines: '공동체 규범',
+		about: '소개',
 	},
 	home: {
 		heroTitle: '생방송에 어울리는 테마를 고르세요',
@@ -262,6 +263,12 @@ export default {
 		saved: '체계 설정이 저장되었습니다.',
 		saveFailed: '체계 설정 저장에 실패했습니다',
 		loadFailed: '체계 설정을 불러오지 못했습니다',
+	},
+	about: {
+		title: 'smtc2web 테마상점 소개',
+		intro: 'smtc2web 테마상점은 smtc2web의 공동체 테마 플랫폼입니다. 공동체 창작자들이 만든 테마를 구경하고 내려받아 smtc2web 앱에서 한 번에 넣을 수 있습니다. GitHub으로 로그인하면 자기의 테마도 직접 등록하고 가꿀 수 있으며, 웹 업로드와 GitHub Actions 자동 게시를 다 지원합니다. 모두를 위한 안전하고 친근한 상점을 만들어 가는 만큼, 공동체 규범을 따라 주세요.',
+		adminsTitle: '관리자',
+		adminsHint: '관리자는 테마 검토와 공동체 유지 일을 맡고 있으며, GitHub으로 연락할 수 있습니다:',
 	},
 	guidelines: {
 		title: '테마 공동체 규범',

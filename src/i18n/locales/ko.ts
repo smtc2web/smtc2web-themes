@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web 테마 스토어',
 		guidelines: '커뮤니티 가이드라인',
+		about: '소개',
 	},
 	home: {
 		heroTitle: '스트림에 어울리는 테마를 선택하세요',
@@ -262,6 +263,12 @@ export default {
 		saved: '시스템 설정이 저장되었습니다.',
 		saveFailed: '시스템 설정 저장에 실패했습니다',
 		loadFailed: '시스템 설정을 불러오지 못했습니다',
+	},
+	about: {
+		title: 'smtc2web 테마 스토어 소개',
+		intro: 'smtc2web 테마 스토어는 smtc2web의 커뮤니티 테마 플랫폼입니다. 커뮤니티 크리에이터가 만든 테마를 둘러보고 다운로드한 뒤 smtc2web 앱에서 원클릭으로 가져올 수 있습니다. GitHub으로 로그인하면 자신의 테마를 직접 게시하고 관리할 수도 있으며, 웹 업로드와 GitHub Actions 자동 게시를 모두 지원합니다. 모두를 위한 안전하고 친근한 스토어를 만들어 가는 만큼, 커뮤니티 가이드라인을 지켜 주세요.',
+		adminsTitle: '관리자',
+		adminsHint: '관리자는 테마 검토와 커뮤니티 유지·관리를 담당하며, GitHub으로 연락할 수 있습니다:',
 	},
 	guidelines: {
 		title: '테마 커뮤니티 가이드라인',

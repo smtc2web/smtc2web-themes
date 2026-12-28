@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web 主题商店',
 		guidelines: '社区规范',
+		about: '关于',
 	},
 	home: {
 		heroTitle: '为你的直播挑选一款主题',
@@ -262,6 +263,12 @@ export default {
 		saved: '系统设置已保存。',
 		saveFailed: '保存系统设置失败',
 		loadFailed: '加载系统设置失败',
+	},
+	about: {
+		title: '关于 smtc2web 主题商店',
+		intro: 'smtc2web 主题商店是 smtc2web 的社区主题平台：在这里可以浏览并下载社区创作者制作的直播主题，一键导入 smtc2web 应用；登录 GitHub 后还能发布和维护你自己的主题，支持网页上传或 GitHub Actions 自动发布。请遵守社区规范，共同维护友好、安全的创作环境。',
+		adminsTitle: '管理员',
+		adminsHint: '管理员负责主题审核与社区维护，你可以通过 GitHub 联系他们：',
 	},
 	guidelines: {
 		title: '主题社区规范',

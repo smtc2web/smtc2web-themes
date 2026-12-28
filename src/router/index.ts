@@ -49,6 +49,11 @@ const router = createRouter({
 			name: 'guidelines',
 			component: () => import('@/views/GuidelinesView.vue'),
 		},
+		{
+			path: '/about',
+			name: 'about',
+			component: () => import('@/views/AboutView.vue'),
+		},
 	],
 	scrollBehavior() {
 		return { top: 0 };

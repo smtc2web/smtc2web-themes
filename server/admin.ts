@@ -1,6 +1,7 @@
+import { parseAdminLogins } from './admins';
 import { activeBan, isAdmin, requireAdmin } from './auth';
-import { clearUserBan, getAdminUserById, getUserById, listAdminUsers, setUserBan, type AdminUserRow } from './db';
-import { HttpError, json, str } from './http';
+import { clearUserBan, getAdminUserById, getPublicUsersByLogins, getUserById, listAdminUsers, setUserBan, type AdminUserRow } from './db';
+import { HttpError, json, publicJson, str } from './http';
 import type { Ctx } from './themes';
 import { sanitizeTimeZone } from './timezone';
 
@@ -11,6 +12,20 @@ function parseId(value: string | undefined): number {
 	const id = Number(value);
 	if (!Number.isInteger(id) || id <= 0) throw new HttpError(404, '用户不存在');
 	return id;
+}
+
+// Public endpoint (no auth): lists the admins configured via ADMIN_GITHUB_LOGINS
+// so the about page can show their GitHub profiles. Profile data comes from the
+// users table; admins who never signed in appear with their login only.
+export async function publicAdminsHandler({ env }: Ctx): Promise<Response> {
+	const logins = parseAdminLogins(env.ADMIN_GITHUB_LOGINS);
+	const rows = await getPublicUsersByLogins(env.DB, logins);
+	const byLogin = new Map(rows.map((row) => [row.login.toLowerCase(), row]));
+	const admins = logins.map((login) => {
+		const row = byLogin.get(login);
+		return { login: row?.login ?? login, name: row?.name ?? null, avatar_url: row?.avatar_url ?? null };
+	});
+	return publicJson({ admins });
 }
 
 function serializeAdminUser(row: AdminUserRow, env: Env) {

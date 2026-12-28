@@ -17,6 +17,8 @@
 		<span> · </span>
 		<a href="https://github.com/smtc2web" target="_blank" rel="noopener">GitHub</a>
 		<span> · </span>
+		<RouterLink to="/about">{{ t('footer.about') }}</RouterLink>
+		<span> · </span>
 		<RouterLink to="/guidelines">{{ t('footer.guidelines') }}</RouterLink>
 	</footer>
 </template>

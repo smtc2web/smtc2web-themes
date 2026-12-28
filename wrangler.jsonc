@@ -37,7 +37,7 @@
 	],
 	"vars": {
 		"GITHUB_CLIENT_ID": "Ov23lib88R2sf6GTN9Ea",
-		"ADMIN_GITHUB_LOGINS": "AkarinLiu",
+		"ADMIN_GITHUB_LOGINS": "AkarinLiu,goddaneel",
 		"OIDC_AUDIENCE": "smtc2web-themes",
 		"OIDC_WORKFLOW_REF": "smtc2web/theme-upload/.github/workflows/publish.yml"
 	}

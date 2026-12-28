@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web Theme-Store',
 		guidelines: 'Community-Richtlinien',
+		about: 'Über uns',
 	},
 	home: {
 		heroTitle: 'Wähle ein Theme für deinen Stream',
@@ -262,6 +263,12 @@ export default {
 		saved: 'Systemeinstellungen gespeichert.',
 		saveFailed: 'Systemeinstellungen konnten nicht gespeichert werden',
 		loadFailed: 'Systemeinstellungen konnten nicht geladen werden',
+	},
+	about: {
+		title: 'Über den smtc2web Theme-Store',
+		intro: 'Der smtc2web Theme-Store ist die Community-Theme-Plattform für smtc2web: Stöbere in Themes aus der Community, lade sie herunter und importiere sie mit einem Klick in die smtc2web-App. Melde dich mit GitHub an, um eigene Themes zu veröffentlichen und zu pflegen — per Web-Upload oder automatisch über GitHub Actions. Halte dich an die Community-Richtlinien, damit der Store für alle freundlich und sicher bleibt.',
+		adminsTitle: 'Administratoren',
+		adminsHint: 'Die Administratoren prüfen Themes und halten die Community am Laufen. Du erreichst sie auf GitHub:',
 	},
 	guidelines: {
 		title: 'Community-Richtlinien für Themes',

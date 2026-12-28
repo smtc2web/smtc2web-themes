@@ -126,6 +126,19 @@ export function getUserById(db: D1Database, id: number): Promise<UserRow | null>
 	return db.prepare('SELECT * FROM users WHERE id = ?').bind(id).first<UserRow>();
 }
 
+export async function getPublicUsersByLogins(
+	db: D1Database,
+	logins: string[],
+): Promise<Array<{ login: string; name: string | null; avatar_url: string | null }>> {
+	if (logins.length === 0) return [];
+	const placeholders = logins.map(() => '?').join(', ');
+	const rows = await db
+		.prepare(`SELECT login, name, avatar_url FROM users WHERE LOWER(login) IN (${placeholders})`)
+		.bind(...logins.map((login) => login.toLowerCase()))
+		.all<{ login: string; name: string | null; avatar_url: string | null }>();
+	return rows.results ?? [];
+}
+
 export async function setUserTimezone(db: D1Database, userId: number, timezone: string | null): Promise<void> {
 	await db.prepare('UPDATE users SET timezone = ? WHERE id = ?').bind(timezone, userId).run();
 }

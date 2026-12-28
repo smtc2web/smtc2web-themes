@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web テーマストア',
 		guidelines: 'コミュニティガイドライン',
+		about: 'サイトについて',
 	},
 	home: {
 		heroTitle: '配信に合うテーマを見つけよう',
@@ -262,6 +263,12 @@ export default {
 		saved: 'システム設定を保存しました。',
 		saveFailed: 'システム設定の保存に失敗しました',
 		loadFailed: 'システム設定の読み込みに失敗しました',
+	},
+	about: {
+		title: 'smtc2web テーマストアについて',
+		intro: 'smtc2web テーマストアは、smtc2web のコミュニティテーマプラットフォームです。コミュニティのクリエイターが作ったテーマを閲覧・ダウンロードし、ワンクリックで smtc2web アプリにインポートできます。GitHub でサインインすると、自分のテーマを公開・管理することもできます（Web アップロードと GitHub Actions による自動公開の両方に対応）。皆が安心して使えるストアにするため、コミュニティガイドラインを守りましょう。',
+		adminsTitle: '管理者',
+		adminsHint: '管理者はテーマの審査とコミュニティの運営を行っています。GitHub からご連絡ください：',
 	},
 	guidelines: {
 		title: 'テーマコミュニティガイドライン',

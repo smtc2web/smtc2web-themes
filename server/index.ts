@@ -1,4 +1,4 @@
-import { adminBanUserHandler, adminListUsersHandler, adminUnbanUserHandler } from './admin';
+import { adminBanUserHandler, adminListUsersHandler, adminUnbanUserHandler, publicAdminsHandler } from './admin';
 import { handleAuthCallback, handleAuthStart, handleLogout } from './auth';
 import {
 	adminListReportsHandler,
@@ -58,6 +58,7 @@ const routes: Route[] = [
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/tags' }), handler: listTagsHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/sitemap.xml' }), handler: sitemapHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/settings' }), handler: publicSettingsHandler, public: true },
+	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/admins' }), handler: publicAdminsHandler, public: true },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me' }), handler: meHandler },
 	{ method: 'PATCH', pattern: new URLPattern({ pathname: '/api/me/settings' }), handler: updateMySettingsHandler },
 	{ method: 'GET', pattern: new URLPattern({ pathname: '/api/me/themes' }), handler: myThemesHandler },

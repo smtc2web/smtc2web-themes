@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web Boutique de thèmes',
 		guidelines: 'Règles de la communauté',
+		about: 'À propos',
 	},
 	home: {
 		heroTitle: 'Choisissez un thème pour votre stream',
@@ -262,6 +263,12 @@ export default {
 		saved: 'Paramètres système enregistrés.',
 		saveFailed: 'Échec de l\'enregistrement des paramètres système',
 		loadFailed: 'Échec du chargement des paramètres système',
+	},
+	about: {
+		title: 'À propos de la boutique de thèmes smtc2web',
+		intro: 'La boutique de thèmes smtc2web est la plateforme de thèmes communautaire de smtc2web : parcourez et téléchargez des thèmes créés par la communauté, puis importez-les dans l\'application smtc2web en un clic. Connectez-vous avec GitHub pour publier et maintenir vos propres thèmes — par téléversement sur le site ou automatiquement via GitHub Actions. Respectez les règles de la communauté pour garder un espace convivial et sûr pour tous.',
+		adminsTitle: 'Administrateurs',
+		adminsHint: 'Les administrateurs vérifient les thèmes et font vivre la communauté. Vous pouvez les contacter sur GitHub :',
 	},
 	guidelines: {
 		title: 'Règles de la communauté des thèmes',

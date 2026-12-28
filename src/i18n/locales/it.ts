@@ -54,6 +54,7 @@ export default {
 	footer: {
 		tagline: 'smtc2web Store Temi',
 		guidelines: 'Linee guida della community',
+		about: 'Informazioni',
 	},
 	home: {
 		heroTitle: 'Scegli un tema per il tuo stream',
@@ -262,6 +263,12 @@ export default {
 		saved: 'Impostazioni di sistema salvate.',
 		saveFailed: 'Salvataggio delle impostazioni di sistema non riuscito',
 		loadFailed: 'Caricamento delle impostazioni di sistema non riuscito',
+	},
+	about: {
+		title: 'Informazioni sullo Store Temi smtc2web',
+		intro: 'Lo Store Temi smtc2web è la piattaforma tematica della community di smtc2web: sfoglia e scarica temi creati dai membri della community, poi importali nell\'app smtc2web con un clic. Accedi con GitHub per pubblicare e mantenere i tuoi temi — tramite caricamento web o automaticamente con GitHub Actions. Rispetta le linee guida della community per mantenere uno spazio accogliente e sicuro per tutti.',
+		adminsTitle: 'Amministratori',
+		adminsHint: 'Gli amministratori controllano i temi e fanno vivere la community. Puoi contattarli su GitHub:',
 	},
 	guidelines: {
 		title: 'Linee guida della community dei temi',
